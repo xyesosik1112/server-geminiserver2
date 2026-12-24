@@ -2,208 +2,781 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gemini Chat</title>
   <style>
     :root {
-      --bg: #0f1117;
-      --panel: #161a23;
-      --border: #262c3a;
-      --text: #e6eaf2;
-      --muted: #8b95a7;
-      --user: #2563eb;
-      --bot: #1e2432;
-      --danger: #ef4444;
+      --bg: #0b0d12;
+      --surface: #131720;
+      --surface-2: #1a202c;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eef1f7;
+      --muted: #8a94a6;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --user-bg: linear-gradient(135deg, #2563eb, #4f46e5);
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --danger-border: rgba(239, 68, 68, 0.45);
+      --danger-text: #fecaca;
+      --radius: 16px;
     }
-    * { box-sizing: border-box; }
-    body {
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 0;
+      height: 100%;
       background: var(--bg);
       color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    body {
       display: flex;
       flex-direction: column;
       height: 100dvh;
+      overflow: hidden;
     }
+
+    /* Header */
     header {
+      flex-shrink: 0;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      background: var(--panel);
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(19, 23, 32, 0.85);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
+      z-index: 10;
     }
-    header h1 {
-      font-size: 16px;
-      margin: 0;
-      font-weight: 600;
-    }
-    .controls {
+
+    .brand {
       display: flex;
-      gap: 8px;
       align-items: center;
-      flex-wrap: wrap;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
     }
-    input, select, button, textarea {
-      font: inherit;
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.6);
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .model-select-wrap {
+      position: relative;
+      max-width: 210px;
+      min-width: 120px;
+      flex: 1;
+    }
+
+    select#model {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--surface-2);
       color: var(--text);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-    }
-    button {
-      cursor: pointer;
-      background: var(--panel);
-    }
-    button.primary {
-      background: var(--user);
-      border-color: var(--user);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 7px 28px 7px 10px;
+      font-size: 13px;
       font-weight: 500;
+      outline: none;
+      cursor: pointer;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: border-color 0.15s;
     }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    #messages {
+
+    select#model:focus {
+      border-color: var(--accent);
+    }
+
+    .model-select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      border-right: 1.5px solid var(--muted);
+      border-bottom: 1.5px solid var(--muted);
+      transform: translateY(-65%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: #232a3a;
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .icon-btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* Messages area */
+    main#messages {
       flex: 1;
       overflow-y: auto;
-      padding: 16px;
+      padding: 16px 14px;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      max-width: 900px;
+      max-width: 820px;
       width: 100%;
       margin: 0 auto;
+      scroll-behavior: smooth;
     }
-    .msg {
-      padding: 10px 14px;
-      border-radius: 12px;
-      max-width: 85%;
-      white-space: pre-wrap;
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      padding: 24px 16px;
+      max-width: 380px;
+      color: var(--muted);
+    }
+
+    .empty-state .spark {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      margin: 0 auto 14px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.2));
+      border: 1px solid rgba(96, 165, 250, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #93c5fd;
+    }
+
+    .empty-state h2 {
+      font-size: 18px;
+      color: var(--text);
+      margin: 0 0 6px;
+      font-weight: 600;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      margin: 0;
       line-height: 1.5;
+    }
+
+    .msg {
+      padding: 11px 14px;
+      border-radius: var(--radius);
+      max-width: 88%;
+      line-height: 1.55;
+      font-size: 14.5px;
       word-break: break-word;
     }
+
     .msg.user {
       align-self: flex-end;
-      background: var(--user);
+      background: var(--user-bg);
+      color: #fff;
+      border-bottom-right-radius: 5px;
+      white-space: pre-wrap;
     }
+
     .msg.assistant {
       align-self: flex-start;
-      background: var(--bot);
+      background: var(--surface);
       border: 1px solid var(--border);
+      border-bottom-left-radius: 5px;
     }
+
     .msg.error {
       align-self: flex-start;
-      background: rgba(239, 68, 68, 0.15);
-      border: 1px solid var(--danger);
-      color: #fecaca;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 13.5px;
+      white-space: pre-wrap;
     }
-    footer {
-      background: var(--panel);
-      border-top: 1px solid var(--border);
-      padding: 12px 16px;
-    }
-    .composer {
+
+    .attach-note {
+      font-size: 12px;
+      opacity: 0.85;
+      margin-bottom: 5px;
       display: flex;
-      gap: 8px;
-      max-width: 900px;
-      margin: 0 auto;
-      align-items: flex-end;
+      align-items: center;
+      gap: 4px;
     }
+
+    /* Markdown inside assistant bubbles */
+    .msg.assistant p { margin: 0 0 8px; }
+    .msg.assistant p:last-child { margin-bottom: 0; }
+    .msg.assistant h1, .msg.assistant h2, .msg.assistant h3 {
+      margin: 10px 0 6px;
+      font-size: 15.5px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .msg.assistant h1:first-child, .msg.assistant h2:first-child, .msg.assistant h3:first-child {
+      margin-top: 0;
+    }
+    .msg.assistant ul, .msg.assistant ol {
+      margin: 6px 0;
+      padding-left: 20px;
+    }
+    .msg.assistant li { margin: 3px 0; }
+    .msg.assistant a { color: #60a5fa; text-decoration: none; }
+    .msg.assistant a:hover { text-decoration: underline; }
+    .msg.assistant code.inline {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+    .msg.assistant pre {
+      position: relative;
+      background: #080a0f;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 8px 0;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .copy-code {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .copy-code:hover { color: var(--text); }
+
+    /* Typing indicator */
+    .typing {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px 2px;
+    }
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Footer / Composer */
+    footer {
+      flex-shrink: 0;
+      padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+      background: rgba(19, 23, 32, 0.9);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+    }
+
     .attachments {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
-      max-width: 900px;
+      max-width: 820px;
       margin: 0 auto 8px;
     }
+
+    .attachments:empty { display: none; }
+
     .chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
       border-radius: 999px;
       padding: 4px 10px;
       font-size: 12px;
-      color: var(--muted);
+      color: var(--text);
+      max-width: 220px;
     }
+
+    .chip .name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .chip button {
       border: none;
       background: none;
+      color: var(--muted);
       padding: 0;
-      color: var(--muted);
-      font-size: 14px;
+      font-size: 15px;
       line-height: 1;
+      cursor: pointer;
     }
-    .attach-note {
-      font-size: 12px;
-      color: rgba(255,255,255,0.8);
-      margin-bottom: 4px;
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 820px;
+      margin: 0 auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 6px 6px 6px 8px;
+      transition: border-color 0.15s;
     }
-    textarea {
+
+    .composer:focus-within {
+      border-color: rgba(59, 130, 246, 0.65);
+    }
+
+    .composer .icon-btn {
+      background: transparent;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+    }
+
+    .composer .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    textarea#input {
       flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font: inherit;
+      font-size: 14.5px;
+      line-height: 1.45;
+      padding: 7px 4px;
       resize: none;
-      min-height: 44px;
-      max-height: 160px;
+      min-height: 36px;
+      max-height: 140px;
+      outline: none;
     }
-    .hint {
+
+    textarea#input::placeholder {
       color: var(--muted);
-      font-size: 12px;
-      text-align: center;
-      margin-top: 8px;
+    }
+
+    button#sendBtn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button#sendBtn:hover { background: var(--accent-hover); }
+    button#sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+    button#sendBtn svg { width: 17px; height: 17px; }
+
+    /* Password modal (only shown if server requires password) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.hidden { display: none; }
+
+    .modal {
+      width: 100%;
+      max-width: 340px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal h3 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .modal input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .modal input:focus { border-color: var(--accent); }
+
+    .modal .error-text {
+      color: #fca5a5;
+      font-size: 12.5px;
+      margin: -4px 0 10px;
+      min-height: 16px;
+    }
+
+    .modal button {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal button:hover { background: var(--accent-hover); }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 480px) {
+      .brand span { display: none; }
+      .msg { max-width: 92%; }
     }
   </style>
 </head>
 <body>
   <header>
-    <h1>Gemini Chat</h1>
-    <div class="controls">
-      <input id="model" type="text" value="gemini-2.5-flash" title="ID модели" style="width: 170px;" />
-      <input id="password" type="password" placeholder="Пароль (если задан)" style="width: 150px;" />
-      <button id="clearBtn" type="button">Очистить</button>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <span>Gemini</span>
+    </div>
+    <div class="header-actions">
+      <div class="model-select-wrap">
+        <select id="model" title="Выбрать модель">
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+        </select>
+      </div>
+      <button id="lockBtn" class="icon-btn hidden" type="button" title="Сменить пароль">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </button>
+      <button id="clearBtn" class="icon-btn" type="button" title="Очистить чат">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+      </button>
     </div>
   </header>
 
-  <main id="messages"></main>
+  <main id="messages">
+    <div class="empty-state" id="emptyState">
+      <div class="spark">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>
+        </svg>
+      </div>
+      <h2>Чем помочь?</h2>
+      <p>Выбери модель сверху, прикрепи файл при необходимости и напиши сообщение.</p>
+    </div>
+  </main>
 
   <footer>
     <div class="attachments" id="attachments"></div>
     <form class="composer" id="form">
       <input id="fileInput" type="file" multiple accept="image/*,application/pdf,text/*,.json,.md,.js,.py,.ts,.html,.css" hidden />
-      <button id="attachBtn" type="button" title="Прикрепить файл">📎</button>
-      <textarea id="input" rows="1" placeholder="Напиши сообщение... (Enter — отправить, Shift+Enter — перенос)"></textarea>
-      <button id="sendBtn" class="primary" type="submit">Отправить</button>
+      <button id="attachBtn" class="icon-btn" type="button" title="Прикрепить файл">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+        </svg>
+      </button>
+      <textarea id="input" rows="1" placeholder="Напиши сообщение..."></textarea>
+      <button id="sendBtn" type="submit" title="Отправить">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
     </form>
-    <div class="hint" id="status">Готово к работе</div>
   </footer>
+
+  <!-- Password modal -->
+  <div class="modal-backdrop hidden" id="authModal">
+    <form class="modal" id="authForm">
+      <h3>Вход в чат</h3>
+      <p>Сервер защищён паролем. Введи его один раз — браузер запомнит.</p>
+      <input id="authInput" type="password" placeholder="Пароль" autocomplete="current-password" />
+      <div class="error-text" id="authError"></div>
+      <button type="submit">Войти</button>
+    </form>
+  </div>
 
   <script>
     const messagesEl = document.getElementById("messages");
+    const emptyStateEl = document.getElementById("emptyState");
     const form = document.getElementById("form");
     const input = document.getElementById("input");
     const sendBtn = document.getElementById("sendBtn");
     const clearBtn = document.getElementById("clearBtn");
-    const modelInput = document.getElementById("model");
-    const passInput = document.getElementById("password");
-    const statusEl = document.getElementById("status");
+    const lockBtn = document.getElementById("lockBtn");
+    const modelSelect = document.getElementById("model");
     const fileInput = document.getElementById("fileInput");
     const attachBtn = document.getElementById("attachBtn");
     const attachmentsEl = document.getElementById("attachments");
+    const authModal = document.getElementById("authModal");
+    const authForm = document.getElementById("authForm");
+    const authInput = document.getElementById("authInput");
+    const authError = document.getElementById("authError");
 
-    passInput.value = localStorage.getItem("app_password") || "";
-    passInput.addEventListener("input", () => {
-      localStorage.setItem("app_password", passInput.value);
-    });
-
+    let appPassword = localStorage.getItem("app_password") || "";
+    let needsPassword = false;
     let history = [];
     let pendingAttachments = [];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderMarkdown(raw) {
+      const codeBlocks = [];
+      let text = String(raw || "").replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(escapeHtml(code.replace(/\n$/, "")));
+        return `\u0000CODE${idx}\u0000`;
+      });
+
+      text = escapeHtml(text);
+
+      // Inline code
+      text = text.replace(/`([^`\n]+)`/g, '<code class="inline">$1</code>');
+      // Bold & italic
+      text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      text = text.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+      // Links
+      text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+      // Blocks
+      const lines = text.split("\n");
+      const out = [];
+      let inList = false;
+
+      for (const line of lines) {
+        const listMatch = line.match(/^\s*[-*]\s+(.+)/);
+        const hMatch = line.match(/^(#{1,3})\s+(.+)/);
+
+        if (listMatch) {
+          if (!inList) {
+            out.push("<ul>");
+            inList = true;
+          }
+          out.push(`<li>${listMatch[1]}</li>`);
+          continue;
+        }
+        if (inList) {
+          out.push("</ul>");
+          inList = false;
+        }
+
+        if (hMatch) {
+          const level = hMatch[1].length;
+          out.push(`<h${level}>${hMatch[2]}</h${level}>`);
+        } else if (line.trim() === "") {
+          continue;
+        } else if (/^\u0000CODE\d+\u0000$/.test(line.trim())) {
+          out.push(line.trim());
+        } else {
+          out.push(`<p>${line}</p>`);
+        }
+      }
+      if (inList) out.push("</ul>");
+
+      let html = out.join("");
+      html = html.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => {
+        return `<pre><button class="copy-code" type="button" data-code-idx="${idx}">Копировать</button><code>${codeBlocks[Number(idx)]}</code></pre>`;
+      });
+
+      return html;
+    }
+
+    messagesEl.addEventListener("click", (e) => {
+      const btn = e.target.closest(".copy-code");
+      if (!btn) return;
+      const codeEl = btn.parentElement.querySelector("code");
+      if (!codeEl) return;
+      navigator.clipboard?.writeText(codeEl.textContent || "").then(() => {
+        const old = btn.textContent;
+        btn.textContent = "Скопировано";
+        setTimeout(() => (btn.textContent = old), 1200);
+      });
+    });
+
+    function showAuthModal(msg = "") {
+      authError.textContent = msg;
+      authInput.value = "";
+      authModal.classList.remove("hidden");
+      setTimeout(() => authInput.focus(), 50);
+    }
+
+    function hideAuthModal() {
+      authModal.classList.add("hidden");
+      authError.textContent = "";
+    }
+
+    async function loadModels() {
+      try {
+        const res = await fetch("/api/models", {
+          headers: { "x-app-password": appPassword },
+        });
+        if (res.status === 401) {
+          showAuthModal(appPassword ? "Неверный пароль, попробуй ещё раз" : "");
+          return false;
+        }
+        const data = await res.json();
+        if (!res.ok || !Array.isArray(data.models) || data.models.length === 0) {
+          return true;
+        }
+
+        const saved = localStorage.getItem("selected_model");
+        modelSelect.innerHTML = "";
+        for (const m of data.models) {
+          const opt = document.createElement("option");
+          opt.value = m.id;
+          opt.textContent = m.name || m.id;
+          modelSelect.appendChild(opt);
+        }
+
+        if (saved && data.models.some((m) => m.id === saved)) {
+          modelSelect.value = saved;
+        } else if (data.defaultModel && data.models.some((m) => m.id === data.defaultModel)) {
+          modelSelect.value = data.defaultModel;
+        }
+        return true;
+      } catch {
+        return true;
+      }
+    }
+
+    modelSelect.addEventListener("change", () => {
+      localStorage.setItem("selected_model", modelSelect.value);
+    });
+
+    lockBtn.addEventListener("click", () => showAuthModal(""));
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      appPassword = authInput.value;
+      localStorage.setItem("app_password", appPassword);
+      const ok = await loadModels();
+      if (ok) hideAuthModal();
+    });
+
+    async function init() {
+      try {
+        const res = await fetch("/health");
+        const health = await res.json();
+        needsPassword = Boolean(health.needsPassword);
+        if (needsPassword) {
+          lockBtn.classList.remove("hidden");
+          if (!appPassword) {
+            showAuthModal("");
+            return;
+          }
+        }
+        await loadModels();
+      } catch {
+        // Ignore initial wake-up errors
+      }
+    }
+
+    function autoGrow() {
+      input.style.height = "auto";
+      input.style.height = Math.min(input.scrollHeight, 140) + "px";
+    }
+    input.addEventListener("input", autoGrow);
 
     function renderAttachments() {
       attachmentsEl.innerHTML = "";
       pendingAttachments.forEach((att, idx) => {
         const chip = document.createElement("span");
         chip.className = "chip";
-        chip.textContent = att.name;
+        const name = document.createElement("span");
+        name.className = "name";
+        name.textContent = att.name;
         const rm = document.createElement("button");
         rm.type = "button";
         rm.textContent = "×";
@@ -211,6 +784,7 @@
           pendingAttachments.splice(idx, 1);
           renderAttachments();
         });
+        chip.appendChild(name);
         chip.appendChild(rm);
         attachmentsEl.appendChild(chip);
       });
@@ -245,6 +819,7 @@
     });
 
     function addBubble(role, text, attachments = []) {
+      emptyStateEl?.classList.add("hidden");
       const div = document.createElement("div");
       div.className = `msg ${role}`;
       if (attachments.length > 0) {
@@ -253,7 +828,11 @@
         note.textContent = "📎 " + attachments.map((a) => a.name).join(", ");
         div.appendChild(note);
       }
-      if (text) {
+      if (role === "assistant") {
+        const body = document.createElement("div");
+        body.innerHTML = renderMarkdown(text);
+        div.appendChild(body);
+      } else if (text) {
         const span = document.createElement("span");
         span.textContent = text;
         div.appendChild(span);
@@ -263,12 +842,22 @@
       return div;
     }
 
+    function addTyping() {
+      emptyStateEl?.classList.add("hidden");
+      const div = document.createElement("div");
+      div.className = "msg assistant";
+      div.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
     clearBtn.addEventListener("click", () => {
       history = [];
       pendingAttachments = [];
       renderAttachments();
-      messagesEl.innerHTML = "";
-      statusEl.textContent = "История очищена";
+      messagesEl.querySelectorAll(".msg").forEach((el) => el.remove());
+      emptyStateEl?.classList.remove("hidden");
     });
 
     input.addEventListener("keydown", (e) => {
@@ -285,6 +874,7 @@
 
       const atts = [...pendingAttachments];
       input.value = "";
+      autoGrow();
       pendingAttachments = [];
       renderAttachments();
 
@@ -292,40 +882,48 @@
       addBubble("user", text, atts);
 
       sendBtn.disabled = true;
-      statusEl.textContent = "Думает...";
+      const typingEl = addTyping();
 
       try {
         const res = await fetch("/api/chat", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "x-app-password": passInput.value,
+            "x-app-password": appPassword,
           },
           body: JSON.stringify({
-            model: modelInput.value.trim(),
+            model: modelSelect.value,
             messages: history,
           }),
         });
+
+        typingEl.remove();
+
+        if (res.status === 401) {
+          history.pop();
+          showAuthModal("Неверный пароль доступа");
+          return;
+        }
 
         const data = await res.json();
         if (!res.ok) {
           addBubble("error", data.error || "Ошибка сервера");
           history.pop();
-          statusEl.textContent = "Ошибка";
         } else {
           history.push({ role: "assistant", text: data.reply });
           addBubble("assistant", data.reply);
-          statusEl.textContent = `Ответ от ${data.model}`;
         }
       } catch (err) {
+        typingEl.remove();
         addBubble("error", "Не удалось связаться с сервером: " + err.message);
         history.pop();
-        statusEl.textContent = "Нет связи";
       } finally {
         sendBtn.disabled = false;
         input.focus();
       }
     });
+
+    init();
   </script>
 </body>
 </html>
