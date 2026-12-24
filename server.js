@@ -7,6 +7,10 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const APP_PASSWORD = process.env.APP_PASSWORD || "";
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024; // 200 MB
+const quotaZeroModels = new Set(["gemini-4-neon", "gemini-2.5-flash"]);
+
+const EXCLUDED_MODEL_RE =
+  /(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use|omni|image|genie|decision|customtools|banana|whisper|translate|lyria)/i;
 
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8");
 
@@ -89,7 +93,8 @@ const server = http.createServer(async (req, res) => {
             : [];
           if (!methods.includes("generateContent")) return false;
           if (!id.startsWith("gemini-")) return false;
-          if (/(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use)/i.test(id)) return false;
+          if (EXCLUDED_MODEL_RE.test(id)) return false;
+          if (quotaZeroModels.has(id)) return false;
           return true;
         })
         .map((m) => ({
@@ -288,21 +293,42 @@ const server = http.createServer(async (req, res) => {
 
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
-      const apiRes = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents }),
-      });
+      let apiRes;
+      let data;
 
-      const data = await apiRes.json();
+      // Auto-retry up to 2 times on temporary 503 overload ("high demand")
+      for (let attempt = 0; attempt < 3; attempt++) {
+        apiRes = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents }),
+        });
+        data = await apiRes.json().catch(() => ({}));
+        if (apiRes.status === 503 && attempt < 2) {
+          await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+          continue;
+        }
+        break;
+      }
+
       if (!apiRes.ok) {
         let msg = data?.error?.message || `Ошибка Gemini API (${apiRes.status})`;
+        let hideModel = false;
+
         if (apiRes.status === 429 && /limit:\s*0\b/i.test(msg)) {
-          msg = `Модель ${model} недоступна на бесплатном тарифе (квота 0). Выбери другую модель в меню сверху (например, Gemini 3.5 Flash-Lite).`;
+          quotaZeroModels.add(model);
+          hideModel = true;
+          msg = `Модель ${model} недоступна на бесплатном тарифе — скрыл её из списка. Попробуй другую модель сверху.`;
+        } else if (/no longer available to new users/i.test(msg)) {
+          quotaZeroModels.add(model);
+          hideModel = true;
+          msg = `Модель ${model} закрыта для новых ключей — скрыл её из списка. Выбери другую модель сверху.`;
         } else if (apiRes.status === 429) {
           msg = `Превышен лимит запросов для ${model}. Подожди немного или выбери другую модель.`;
+        } else if (apiRes.status === 503) {
+          msg = `Серверы Google сейчас перегружены (${model}). Попробуй ещё раз через 10–20 секунд или выбери соседнюю модель.`;
         }
-        return sendJson(res, apiRes.status, { error: msg });
+        return sendJson(res, apiRes.status, { error: msg, hideModel, model });
       }
 
       const reply =
