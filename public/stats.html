@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="color-scheme" content="dark" />
+  <title>G-Chat · Статистика</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --panel: #10141c;
+      --panel-2: #151b26;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #eef1f7;
+      --muted: #8b96a9;
+      --accent: #10b981;
+      --accent-2: #22d3ee;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      background-image:
+        radial-gradient(600px 300px at 15% -5%, rgba(16, 185, 129, 0.10), transparent 70%),
+        radial-gradient(500px 260px at 85% 0%, rgba(6, 182, 212, 0.08), transparent 70%);
+      padding: max(16px, env(safe-area-inset-top)) 14px max(32px, env(safe-area-inset-bottom));
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.18));
+      border: 1px solid rgba(110, 231, 183, 0.45);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .logo svg { width: 20px; height: 20px; display: block; }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 1px 0 0;
+    }
+    .hdr-actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--panel-2); border-color: var(--border-strong); }
+    .btn.primary {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #041512;
+      border: none;
+    }
+    .btn.danger { color: #fca5a5; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .banner {
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .banner code {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #fff;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .kpi.accent .kpi-val { color: #6ee7b7; }
+    .kpi.warn .kpi-val { color: #fcd34d; }
+    .kpi.err .kpi-val { color: #fca5a5; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 760px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .card h2 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+    }
+    .card-note {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 110px;
+      padding: 8px 2px 4px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+      overflow-x: auto;
+    }
+    .bar-col {
+      flex: 1 0 22px;
+      max-width: 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .bar-fill {
+      width: 100%;
+      min-height: 3px;
+      border-radius: 6px 6px 2px 2px;
+      background: linear-gradient(180deg, #34d399, #0891b2);
+      transition: height 0.25s;
+    }
+    .bar-fill.zero {
+      background: rgba(255, 255, 255, 0.08);
+      min-height: 3px;
+    }
+    .bar-lbl {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .bar-cnt {
+      font-size: 10px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .model-row {
+      margin-bottom: 10px;
+    }
+    .model-row:last-child { margin-bottom: 0; }
+    .model-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+    .model-track {
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+    .model-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #10b981, #22d3ee);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      white-space: nowrap;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 11.5px;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .dev-list {
+      display: grid;
+      gap: 10px;
+    }
+    .dev-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px 13px;
+    }
+    .dev-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .dev-name {
+      font-size: 13.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .dev-id {
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .dev-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dev-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .pill {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .pill.ok { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.25); }
+    .pill.err { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-color: rgba(239, 68, 68, 0.25); }
+    .pill.visit { background: rgba(34, 211, 238, 0.12); color: #67e8f9; border-color: rgba(34, 211, 238, 0.22); }
+    .pill.upload { background: rgba(167, 139, 250, 0.14); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.25); }
+    .rename-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11.5px;
+    }
+    .rename-btn:hover { color: var(--text); border-color: var(--border-strong); }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .filter-btn.active {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 12.5px;
+      text-align: center;
+      padding: 18px 8px;
+    }
+
+    .auth-screen {
+      min-height: 82vh;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+    .auth-card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+    }
+    .auth-card p {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .auth-card input {
+      width: 100%;
+      background: #0c1017;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 11px;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    .auth-card input:focus { border-color: var(--accent); }
+    .auth-err {
+      color: #fca5a5;
+      font-size: 12.5px;
+      min-height: 16px;
+      margin-bottom: 8px;
+    }
+    .auth-card button { width: 100%; padding: 11px; font-size: 14px; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="authScreen" class="auth-screen">
+    <form class="auth-card" id="authForm">
+      <h2>Статистика G-Chat</h2>
+      <p>Закрытая панель только для владельца. Введи пароль <code>STATS_PASSWORD</code>.</p>
+      <input id="authInput" type="password" placeholder="Пароль статистики" autocomplete="current-password" />
+      <div class="auth-err" id="authErr"></div>
+      <button class="btn primary" type="submit">Войти</button>
+    </form>
+  </div>
+
+  <div id="dash" class="wrap hidden">
+    <header>
+      <div class="brand">
+        <div class="logo">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="9" y="4" width="11.5" height="9" rx="3.2" fill="#22d3ee" fill-opacity="0.55"/>
+            <path d="M5.8 8h9.4A3.3 3.3 0 0 1 18.5 11.3v4A3.3 3.3 0 0 1 15.2 18.6h-5L6.5 21c-.5.3-1.2 0-1.2-.6v-2A3.3 3.3 0 0 1 2.5 15.3v-4A3.3 3.3 0 0 1 5.8 8z" fill="#34d399"/>
+            <rect x="6" y="11.4" width="8.5" height="1.8" rx="0.9" fill="#05231f" fill-opacity="0.72"/>
+            <rect x="6" y="14.5" width="5.5" height="1.8" rx="0.9" fill="#05231f" fill-opacity="0.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>G-Chat · Статистика</h1>
+          <p id="updatedAt">Загрузка…</p>
+        </div>
+      </div>
+      <div class="hdr-actions">
+        <button class="btn" id="refreshBtn" type="button">Обновить</button>
+        <button class="btn danger" id="logoutBtn" type="button">Выйти</button>
+      </div>
+    </header>
+
+    <div id="redisBanner" class="banner hidden">
+      <strong>Upstash Redis ещё не подключён.</strong><br />
+      Чтобы счётчики и список устройств начали сохраняться: в Vercel → проект <code>server-geminiserver2</code> → вкладка <b>Storage</b> → <b>Create Database</b> → <b>Upstash Redis (Free)</b> → подключи к <b>Production</b>. После этого просто перезапусти деплой или обнови страницу.
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2>Запросы по дням (МСК)</h2>
+          <span class="card-note">последние 14 дней</span>
+        </div>
+        <div class="bar-chart" id="barChart"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>День</th>
+                <th>Запр.</th>
+                <th>ОК</th>
+                <th>Ошиб.</th>
+                <th>Входы</th>
+                <th>Токены</th>
+              </tr>
+            </thead>
+            <tbody id="daysBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>По моделям</h2>
+          <span class="card-note">за всё время</span>
+        </div>
+        <div id="modelsList"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Кто заходил (устройства)</h2>
+        <span class="card-note" id="devCountNote"></span>
+      </div>
+      <div class="dev-list" id="devList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Последние 100 событий</h2>
+        <div class="filters" id="evFilters">
+          <button class="filter-btn active" type="button" data-f="all">Все</button>
+          <button class="filter-btn" type="button" data-f="chat">Сообщения</button>
+          <button class="filter-btn" type="button" data-f="visit">Входы</button>
+          <button class="filter-btn" type="button" data-f="error">Ошибки</button>
+          <button class="filter-btn" type="button" data-f="upload">Файлы</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Время (МСК)</th>
+              <th>Тип</th>
+              <th>Устройство</th>
+              <th>Модель</th>
+              <th>Статус</th>
+              <th>Время</th>
+              <th>Токены</th>
+              <th>IP / город</th>
+            </tr>
+          </thead>
+          <tbody id="evBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PASS_KEY = "gchat_stats_password";
+    const MODEL_NAMES = {
+      "gemini-4-helium": "🧠 Helium 4",
+      "gemini-4-hydrogen": "⚖️ Hydrogen 4",
+      "gemini-3.8-flash": "⚡ 3.8 Flash",
+      "gemini-3.5-flash-lite": "🪶 3.5 Lite",
+    };
+
+    let statsPass = localStorage.getItem(PASS_KEY) || "";
+    let lastData = null;
+    let evFilter = "all";
+
+    const authScreen = document.getElementById("authScreen");
+    const authForm = document.getElementById("authForm");
+    const authInput = document.getElementById("authInput");
+    const authErr = document.getElementById("authErr");
+    const dash = document.getElementById("dash");
+    const updatedAt = document.getElementById("updatedAt");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const redisBanner = document.getElementById("redisBanner");
+    const kpiGrid = document.getElementById("kpiGrid");
+    const barChart = document.getElementById("barChart");
+    const daysBody = document.getElementById("daysBody");
+    const modelsList = document.getElementById("modelsList");
+    const devCountNote = document.getElementById("devCountNote");
+    const devList = document.getElementById("devList");
+    const evBody = document.getElementById("evBody");
+
+    const fmtNum = (n) => (Number(n) || 0).toLocaleString("ru-RU");
+    const fmtTok = (n) => {
+      n = Number(n) || 0;
+      if (n >= 1000000) return (n / 1000000).toFixed(2).replace(".", ",") + "M";
+      if (n >= 1000) return (n / 1000).toFixed(1).replace(".", ",") + "k";
+      return String(n);
+    };
+    const fmtMsk = (ts) => {
+      if (!ts) return "—";
+      try {
+        return new Date(ts).toLocaleString("ru-RU", {
+          timeZone: "Europe/Moscow",
+          day: "2-digit",
+          month: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+      } catch {
+        return new Date(ts).toLocaleString("ru-RU");
+      }
+    };
+    const fmtShortDate = (d) => {
+      if (!d) return "";
+      const p = d.split("-");
+      return p.length === 3 ? `${p[2]}.${p[1]}` : d;
+    };
+    const modelLabel = (m) => MODEL_NAMES[m] || m || "—";
+
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+
+    function showAuth(msg = "") {
+      dash.classList.add("hidden");
+      authScreen.classList.remove("hidden");
+      authErr.textContent = msg;
+      authInput.value = "";
+      setTimeout(() => authInput.focus(), 40);
+    }
+
+    function renderKpis(d) {
+      const t = d.total || {};
+      const todayKey = d.nowMsk || "";
+      const todayRow = (d.days || []).find((x) => x.date === todayKey) || {};
+      const tokAll = (Number(t.tokens_in) || 0) + (Number(t.tokens_out) || 0);
+      const tokToday = (Number(todayRow.tokens_in) || 0) + (Number(todayRow.tokens_out) || 0);
+      const items = [
+        { label: "Запросов сегодня", val: fmtNum(todayRow.requests), sub: `всего ${fmtNum(t.requests)}`, cls: "accent" },
+        { label: "Успешных", val: fmtNum(t.ok), sub: `сегодня ${fmtNum(todayRow.ok)}`, cls: "" },
+        { label: "Ошибки / 504", val: fmtNum(t.errors), sub: `таймаутов: ${fmtNum(t.timeout)}`, cls: (Number(t.errors) || 0) > 0 ? "err" : "" },
+        { label: "Токены (вх + вых)", val: fmtTok(tokAll), sub: `сегодня ${fmtTok(tokToday)}`, cls: "" },
+        { label: "Устройств", val: fmtNum((d.devices || []).length), sub: `визитов: ${fmtNum(t.visits)}`, cls: "" },
+        { label: "Файлов загружено", val: fmtNum(t.uploads), sub: `сегодня ${fmtNum(todayRow.uploads)}`, cls: "" },
+      ];
+      kpiGrid.innerHTML = "";
+      for (const it of items) {
+        const c = el("div", "kpi " + it.cls);
+        c.append(el("div", "kpi-label", it.label), el("div", "kpi-val", it.val), el("div", "kpi-sub", it.sub));
+        kpiGrid.appendChild(c);
+      }
+    }
+
+    function renderDays(days) {
+      const list = Array.isArray(days) ? days : [];
+      barChart.innerHTML = "";
+      daysBody.innerHTML = "";
+      if (!list.length) {
+        barChart.appendChild(el("div", "empty", "Данных по дням пока нет"));
+        const tr = el("tr");
+        const td = el("td", "empty", "Пока пусто");
+        td.colSpan = 6;
+        tr.appendChild(td);
+        daysBody.appendChild(tr);
+        return;
+      }
+      const chartDays = list.slice(0, 14).reverse();
+      const maxReq = Math.max(1, ...chartDays.map((x) => Number(x.requests) || 0));
+      for (const x of chartDays) {
+        const cnt = Number(x.requests) || 0;
+        const col = el("div", "bar-col");
+        col.title = `${fmtShortDate(x.date)}: ${cnt} запр.`;
+        col.appendChild(el("span", "bar-cnt", cnt > 0 ? String(cnt) : ""));
+        const bar = el("div", "bar-fill" + (cnt === 0 ? " zero" : ""));
+        bar.style.height = cnt > 0 ? `${Math.max(8, Math.round((cnt / maxReq) * 72))}px` : "3px";
+        col.appendChild(bar);
+        col.appendChild(el("span", "bar-lbl", fmtShortDate(x.date)));
+        barChart.appendChild(col);
+      }
+      for (const x of list.slice(0, 14)) {
+        const tr = el("tr");
+        const toks = (Number(x.tokens_in) || 0) + (Number(x.tokens_out) || 0);
+        tr.append(
+          el("td", "", fmtShortDate(x.date)),
+          el("td", "", fmtNum(x.requests)),
+          el("td", "", fmtNum(x.ok)),
+          el("td", "", fmtNum(x.errors)),
+          el("td", "", fmtNum(x.visits)),
+          el("td", "", fmtTok(toks))
+        );
+        daysBody.appendChild(tr);
+      }
+    }
+
+    function renderModels(modelsObj) {
+      modelsList.innerHTML = "";
+      const entries = Object.entries(modelsObj || {}).sort((a, b) => (Number(b[1]) || 0) - (Number(a[1]) || 0));
+      if (!entries.length) {
+        modelsList.appendChild(el("div", "empty", "Сообщений пока не было"));
+        return;
+      }
+      const total = entries.reduce((acc, [, v]) => acc + (Number(v) || 0), 0) || 1;
+      for (const [id, count] of entries) {
+        const pct = Math.round(((Number(count) || 0) / total) * 100);
+        const row = el("div", "model-row");
+        const top = el("div", "model-top");
+        top.append(el("span", "", modelLabel(id)), el("span", "", `${fmtNum(count)} (${pct}%)`));
+        const trk = el("div", "model-track");
+        const fl = el("div", "model-fill");
+        fl.style.width = `${Math.max(3, pct)}%`;
+        trk.appendChild(fl);
+        row.append(top, trk);
+        modelsList.appendChild(row);
+      }
+    }
+
+    async function renameDevice(dev) {
+      const next = prompt("Имя для этого устройства (пусто — сбросить):", dev.label || "");
+      if (next === null) return;
+      try {
+        const r = await fetch("/api/stats/label", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-stats-password": statsPass },
+          body: JSON.stringify({ deviceId: dev.id, label: next }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          alert(d.error || "Не удалось сохранить имя");
+          return;
+        }
+        await loadStats();
+      } catch (err) {
+        alert("Ошибка: " + err.message);
+      }
+    }
+
+    function renderDevices(devices) {
+      const list = Array.isArray(devices) ? devices : [];
+      devCountNote.textContent = list.length ? `всего ${list.length}` : "";
+      devList.innerHTML = "";
+      if (!list.length) {
+        devList.appendChild(el("div", "empty", "Пока никто не заходил после подключения Redis"));
+        return;
+      }
+      for (const dev of list) {
+        const card = el("div", "dev-card");
+        const top = el("div", "dev-top");
+        const nameWrap = el("div", "dev-name");
+        const title = dev.label || `${dev.os || "Устройство"} · ${dev.browser || ""}`.trim();
+        nameWrap.append(el("span", "", title), el("span", "dev-id", dev.id));
+        const rbtn = el("button", "rename-btn", "✏️ Подписать");
+        rbtn.type = "button";
+        rbtn.addEventListener("click", () => renameDevice(dev));
+        top.append(nameWrap, rbtn);
+
+        const meta = el("div", "dev-meta");
+        meta.appendChild(el("span", "", `${dev.os || "—"} · ${dev.browser || "—"}`));
+        const geo = [dev.country, dev.city].filter(Boolean).join(", ");
+        if (geo) meta.appendChild(el("span", "", `📍 ${geo}`));
+        if (dev.lastIp) meta.appendChild(el("span", "", `IP: ${dev.lastIp}`));
+        if (dev.region) meta.appendChild(el("span", "", `узел: ${dev.region}`));
+        meta.appendChild(el("span", "", `был: ${fmtMsk(dev.lastSeen)}`));
+        if (dev.firstSeen) meta.appendChild(el("span", "", `первый: ${fmtMsk(dev.firstSeen)}`));
+        if (dev.lastModel) meta.appendChild(el("span", "", `модель: ${modelLabel(dev.lastModel)}`));
+
+        const stats = el("div", "dev-stats");
+        stats.append(
+          el("span", "pill visit", `визитов: ${fmtNum(dev.visits)}`),
+          el("span", "pill ok", `сообщений: ${fmtNum(dev.requests)}`),
+          el("span", "pill", `токены: ${fmtTok((dev.tokensIn || 0) + (dev.tokensOut || 0))}`)
+        );
+        if (dev.errors > 0) stats.appendChild(el("span", "pill err", `ошибок: ${fmtNum(dev.errors)}`));
+        if (dev.uploads > 0) stats.appendChild(el("span", "pill upload", `файлов: ${fmtNum(dev.uploads)}`));
+
+        card.append(top, meta, stats);
+        devList.appendChild(card);
+      }
+    }
+
+    function renderEvents(events) {
+      evBody.innerHTML = "";
+      const all = Array.isArray(events) ? events : [];
+      const list = all.filter((ev) => {
+        if (evFilter === "all") return true;
+        if (evFilter === "error") return (Number(ev.status) || 0) >= 400;
+        return ev.type === evFilter;
+      });
+      if (!list.length) {
+        const tr = el("tr");
+        const td = el("td", "empty", "Событий нет");
+        td.colSpan = 8;
+        tr.appendChild(td);
+        evBody.appendChild(tr);
+        return;
+      }
+      const typeNames = { chat: "чат", visit: "вход", upload: "файл" };
+      for (const ev of list) {
+        const tr = el("tr");
+        const ok = (Number(ev.status) || 200) < 400;
+        const devTitle = ev.label || `${ev.os || "?"} · ${ev.browser || "?"}`;
+        const geo = [ev.ip, ev.city || ev.country].filter(Boolean).join(" · ");
+        const tdType = el("td");
+        tdType.appendChild(el("span", "pill " + (ev.type === "visit" ? "visit" : ev.type === "upload" ? "upload" : ok ? "ok" : "err"), typeNames[ev.type] || ev.type));
+        const tdSt = el("td");
+        tdSt.appendChild(el("span", "pill " + (ok ? "ok" : "err"), String(ev.status || 200)));
+        const toks = (Number(ev.tokensIn) || 0) + (Number(ev.tokensOut) || 0);
+        tr.append(
+          el("td", "", fmtMsk(ev.ts)),
+          tdType,
+          el("td", "", devTitle),
+          el("td", "", ev.model ? modelLabel(ev.model) : "—"),
+          tdSt,
+          el("td", "", ev.ms ? `${Math.round(ev.ms / 1000)}с` : "—"),
+          el("td", "", toks ? fmtTok(toks) : "—"),
+          el("td", "", geo || "—")
+        );
+        evBody.appendChild(tr);
+      }
+    }
+
+    async function loadStats() {
+      refreshBtn.disabled = true;
+      try {
+        const r = await fetch("/api/stats", { headers: { "x-stats-password": statsPass } });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 401 || r.status === 503) {
+          showAuth(d.error || "Ошибка доступа");
+          return false;
+        }
+        if (!r.ok) {
+          updatedAt.textContent = d.error || "Ошибка загрузки";
+          authScreen.classList.add("hidden");
+          dash.classList.remove("hidden");
+          return false;
+        }
+        lastData = d;
+        authScreen.classList.add("hidden");
+        dash.classList.remove("hidden");
+        redisBanner.classList.toggle("hidden", Boolean(d.storageConfigured));
+        updatedAt.textContent = `Обновлено: ${fmtMsk(Date.now())}`;
+        renderKpis(d);
+        renderDays(d.days);
+        renderModels(d.models);
+        renderDevices(d.devices);
+        renderEvents(d.events);
+        return true;
+      } catch (err) {
+        updatedAt.textContent = "Ошибка сети: " + err.message;
+        return false;
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    }
+
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      statsPass = authInput.value;
+      localStorage.setItem(PASS_KEY, statsPass);
+      const ok = await loadStats();
+      if (!ok) statsPass = "";
+    });
+    refreshBtn.addEventListener("click", loadStats);
+    logoutBtn.addEventListener("click", () => {
+      statsPass = "";
+      localStorage.removeItem(PASS_KEY);
+      showAuth("");
+    });
+    document.getElementById("evFilters").addEventListener("click", (e) => {
+      const b = e.target.closest(".filter-btn");
+      if (!b) return;
+      evFilter = b.dataset.f || "all";
+      document.querySelectorAll(".filter-btn").forEach((x) => x.classList.toggle("active", x === b));
+      if (lastData) renderEvents(lastData.events);
+    });
+
+    if (statsPass) loadStats();
+    else showAuth("");
+  </script>
+</body>
+</html>
