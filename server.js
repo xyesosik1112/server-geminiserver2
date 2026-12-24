@@ -19,7 +19,7 @@ function readBody(req) {
     let body = "";
     req.on("data", (chunk) => {
       body += chunk;
-      if (body.length > 5 * 1024 * 1024) {
+      if (body.length > 20 * 1024 * 1024) {
         reject(new Error("Payload too large"));
         req.destroy();
       }
@@ -68,10 +68,29 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 400, { error: "Пустой список сообщений." });
     }
 
-    const contents = messages.map((m) => ({
-      role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: String(m.text || "") }],
-    }));
+    const contents = messages.map((m) => {
+      const parts = [];
+      if (m.text) {
+        parts.push({ text: String(m.text) });
+      }
+      if (Array.isArray(m.attachments)) {
+        for (const att of m.attachments) {
+          if (att && att.data && att.mimeType) {
+            parts.push({
+              inlineData: {
+                mimeType: String(att.mimeType),
+                data: String(att.data),
+              },
+            });
+          }
+        }
+      }
+      if (parts.length === 0) parts.push({ text: "" });
+      return {
+        role: m.role === "assistant" ? "model" : "user",
+        parts,
+      };
+    });
 
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
