@@ -449,6 +449,26 @@
     }
     .msg.assistant li { margin: 3px 0; }
     .msg.assistant a { color: #60a5fa; text-decoration: none; }
+    .msg-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      opacity: 0.8;
+    }
+    .msg.user .msg-meta {
+      justify-content: flex-end;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .typing-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
     .msg.assistant a:hover { text-decoration: underline; }
     .msg.assistant hr {
       border: none;
@@ -1128,6 +1148,8 @@
           messages: c.messages.map((m) => ({
             role: m.role,
             text: m.text,
+            ts: m.ts || null,
+            durationMs: m.durationMs || null,
             attKey: m.attKey || null,
             attachments: Array.isArray(m.attachments)
               ? m.attachments.map((a) => ({
@@ -1901,7 +1923,24 @@
     cameraInput.addEventListener("change", () => handleSelectedFiles(cameraInput));
     fileInput.addEventListener("change", () => handleSelectedFiles(fileInput));
 
-    function addBubble(role, text, attachments = []) {
+    function formatTime(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      return `${hh}:${mm}`;
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return "";
+      if (ms < 60000) return `${(ms / 1000).toFixed(1)}с`;
+      const s = Math.round(ms / 1000);
+      const m = Math.floor(s / 60);
+      const rem = String(s % 60).padStart(2, "0");
+      return `${m}м ${rem}с`;
+    }
+
+    function addBubble(role, text, attachments = [], meta = {}) {
       emptyStateEl?.classList.add("hidden");
       const div = document.createElement("div");
       div.className = `msg ${role}`;
@@ -1921,6 +1960,15 @@
         span.textContent = text;
         div.appendChild(span);
       }
+      const parts = [];
+      if (meta.ts) parts.push(formatTime(meta.ts));
+      if (role === "assistant" && meta.durationMs) parts.push(`думала ${formatDuration(meta.durationMs)}`);
+      if (parts.length > 0) {
+        const metaEl = document.createElement("div");
+        metaEl.className = "msg-meta";
+        metaEl.textContent = parts.join(" · ");
+        div.appendChild(metaEl);
+      }
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
       return div;
@@ -1935,7 +1983,7 @@
       }
       emptyStateEl?.classList.add("hidden");
       for (const m of chat.messages) {
-        addBubble(m.role, m.text, m.attachments || []);
+        addBubble(m.role, m.text, m.attachments || [], { ts: m.ts, durationMs: m.durationMs });
       }
     }
 
@@ -1943,9 +1991,18 @@
       emptyStateEl?.classList.add("hidden");
       const div = document.createElement("div");
       div.className = "msg assistant";
-      div.innerHTML = '<div class="typing"><span></span><span></span><span></span></div>';
+      div.innerHTML = '<div class="typing-row"><div class="typing"><span></span><span></span><span></span></div><span class="thinking-timer">0.0с</span></div>';
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
+      const start = performance.now();
+      const timerEl = div.querySelector(".thinking-timer");
+      const iv = setInterval(() => {
+        if (timerEl) timerEl.textContent = formatDuration(performance.now() - start);
+      }, 100);
+      div._stopTimer = () => {
+        clearInterval(iv);
+        return Math.round(performance.now() - start);
+      };
       return div;
     }
 
@@ -1974,9 +2031,11 @@
       pendingAttachments = [];
       renderAttachments();
 
+      const sentAt = Date.now();
       const userMsg = {
         role: "user",
         text,
+        ts: sentAt,
         attKey,
         attachments: readyAtts.map((a) => ({
           name: a.name,
@@ -1990,11 +2049,11 @@
         chat.title = titleSrc.length > 40 ? titleSrc.slice(0, 40) + "…" : titleSrc;
       }
       chat.model = modelSelect.value;
-      chat.updatedAt = Date.now();
+      chat.updatedAt = sentAt;
       chat.messages.push(userMsg);
       saveChats();
       renderChatList();
-      addBubble("user", text, userMsg.attachments);
+      addBubble("user", text, userMsg.attachments, { ts: sentAt });
 
       sendBtn.disabled = true;
       const typingEl = addTyping();
@@ -2025,6 +2084,7 @@
           }),
         });
 
+        const durationMs = typingEl._stopTimer ? typingEl._stopTimer() : 0;
         typingEl.remove();
 
         if (res.status === 401) {
@@ -2039,19 +2099,21 @@
           if (data.hideModel && data.model) {
             hideModelLocally(data.model);
           }
-          addBubble("error", data.error || "Ошибка сервера");
+          addBubble("error", data.error || "Ошибка сервера", [], { ts: Date.now() });
           chat.messages.pop();
           saveChats();
         } else {
-          chat.messages.push({ role: "assistant", text: data.reply });
-          chat.updatedAt = Date.now();
+          const replyTs = Date.now();
+          chat.messages.push({ role: "assistant", text: data.reply, ts: replyTs, durationMs });
+          chat.updatedAt = replyTs;
           saveChats();
           renderChatList();
-          addBubble("assistant", data.reply);
+          addBubble("assistant", data.reply, [], { ts: replyTs, durationMs });
         }
       } catch (err) {
+        if (typingEl._stopTimer) typingEl._stopTimer();
         typingEl.remove();
-        addBubble("error", "Не удалось связаться с сервером: " + err.message);
+        addBubble("error", "Не удалось связаться с сервером: " + err.message, [], { ts: Date.now() });
         chat.messages.pop();
         saveChats();
       } finally {
