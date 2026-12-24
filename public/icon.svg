@@ -1,15 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0d2624"/>
-      <stop offset="100%" stop-color="#0a111a"/>
+    <radialGradient id="glow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#090b10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="100" y1="100" x2="412" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.11"/>
     </linearGradient>
-    <linearGradient id="bub" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#06b6d4"/>
+    <linearGradient id="rim" x1="100" y1="100" x2="412" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="bub" x1="145" y1="145" x2="365" y2="365" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <path d="M184 108h144c45 0 82 37 82 82v82c0 45-37 82-82 82H215l-72 58c-9 7-22 1-22-11v-64c-11-14-19-33-19-55v-92c0-45 37-82 82-82z" fill="url(#bub)"/>
-  <text x="256" y="275" text-anchor="middle" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="800" font-size="168" fill="#071318">G</text>
+  <rect width="512" height="512" fill="#090b10"/>
+  <circle cx="256" cy="256" r="236" fill="url(#glow)"/>
+  <rect x="96" y="96" width="320" height="320" rx="92" fill="url(#glass)" stroke="url(#rim)" stroke-width="5"/>
+  <g transform="translate(136 136) scale(5)">
+    <path d="M15 8h18c5.5 0 10 4.5 10 10v10c0 5.5-4.5 10-10 10H20.8l-7.6 5.6c-1 .7-2.2 0-2.2-1.2v-5.2A9.9 9.9 0 0 1 5 28V18C5 12.5 9.5 8 15 8z" fill="url(#bub)"/>
+    <path d="M24 14.5l2.3 6.2 6.2 2.3-6.2 2.3L24 31.5l-2.3-6.2-6.2-2.3 6.2-2.3L24 14.5z" fill="#05211c"/>
+  </g>
 </svg>
