@@ -126,63 +126,58 @@
     .sidebar-top {
       padding: 4px 12px 12px;
       border-bottom: 1px solid var(--border);
+    }
+
+    .chat-group {
       display: flex;
       flex-direction: column;
-      gap: 9px;
+      border-radius: 11px;
     }
 
-    .sidebar-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      padding: 3px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.04);
+    .chat-photos-toggle {
+      margin: 2px 6px 4px 12px;
+      padding: 4px 8px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-    }
-    .sidebar-tab {
-      border: none;
-      background: transparent;
+      background: rgba(255, 255, 255, 0.025);
       color: var(--muted);
       font: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 7px 8px;
-      border-radius: 8px;
-      cursor: pointer;
-      display: inline-flex;
+      font-size: 11.5px;
+      font-weight: 500;
+      display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       gap: 6px;
-      transition: background 0.15s, color 0.15s;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
     }
-    .sidebar-tab.active {
-      background: var(--surface-3);
-      color: var(--text);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    .chat-photos-toggle:hover {
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--text-soft);
+      border-color: var(--border-strong);
     }
-    .tab-badge {
-      font-size: 10.5px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.18);
-      color: #6ee7b7;
-      font-weight: 600;
+    .chat-photos-toggle.open {
+      color: #a7f3d0;
+      border-color: rgba(16, 185, 129, 0.28);
+      background: rgba(16, 185, 129, 0.07);
     }
+    .chat-photos-chevron {
+      font-size: 11px;
+      transition: transform 0.16s ease;
+    }
+    .chat-photos-toggle.open .chat-photos-chevron { transform: rotate(180deg); }
 
-    .photo-gallery {
-      flex: 1;
-      overflow-y: auto;
-      padding: 10px;
+    .chat-photos-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 6px;
-      align-content: start;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      margin: 0 6px 6px 12px;
+      padding: 2px 0;
     }
-    .gallery-tile {
+    .chat-photo-tile {
       position: relative;
       aspect-ratio: 1;
-      border-radius: 10px;
+      border-radius: 8px;
       overflow: hidden;
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -190,21 +185,13 @@
       cursor: pointer;
       transition: transform 0.12s, border-color 0.15s;
     }
-    .gallery-tile:hover { border-color: rgba(16, 185, 129, 0.5); }
-    .gallery-tile:active { transform: scale(0.95); }
-    .gallery-tile img {
+    .chat-photo-tile:hover { border-color: rgba(16, 185, 129, 0.5); }
+    .chat-photo-tile:active { transform: scale(0.94); }
+    .chat-photo-tile img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-    }
-    .gallery-empty {
-      grid-column: 1 / -1;
-      padding: 28px 14px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 12.5px;
-      line-height: 1.5;
     }
 
     .new-chat-btn {
@@ -1222,16 +1209,11 @@
       <button class="icon-btn" id="closeSidebarBtn" type="button" title="Закрыть" style="width:32px;height:32px;">✕</button>
     </div>
     <div class="sidebar-top">
-      <div class="sidebar-tabs" role="tablist">
-        <button class="sidebar-tab active" id="tabChatsBtn" type="button" role="tab" aria-selected="true">Чаты</button>
-        <button class="sidebar-tab" id="tabPhotosBtn" type="button" role="tab" aria-selected="false">Фото <span class="tab-badge" id="photoTabBadge">0</span></button>
-      </div>
       <button class="new-chat-btn" id="newChatSidebarBtn" type="button">
         <span>+ Новый чат</span>
       </button>
     </div>
     <div class="chat-list" id="chatList"></div>
-    <div class="photo-gallery hidden" id="photoGallery"></div>
     <div class="sidebar-footer">
       <span id="chatCount">0 чатов</span>
       <span>Сохраняется локально</span>
@@ -1270,13 +1252,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="11" width="18" height="11" rx="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-        </button>
-        <button id="galleryHeaderBtn" class="icon-btn" type="button" title="Фото">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
           </svg>
         </button>
         <button id="newChatHeaderBtn" class="icon-btn" type="button" title="Новый чат">
@@ -1409,7 +1384,7 @@
 
   <script>
     const STORAGE_KEY="gemini_chats_v1",ACTIVE_CHAT_KEY="gemini_active_chat_id",HIDDEN_MODELS_KEY="gemini_hidden_models_v1";
-    const sidebar=document.getElementById("sidebar"),sidebarBackdrop=document.getElementById("sidebarBackdrop"),menuBtn=document.getElementById("menuBtn"),closeSidebarBtn=document.getElementById("closeSidebarBtn"),newChatSidebarBtn=document.getElementById("newChatSidebarBtn"),newChatHeaderBtn=document.getElementById("newChatHeaderBtn"),galleryHeaderBtn=document.getElementById("galleryHeaderBtn"),tabChatsBtn=document.getElementById("tabChatsBtn"),tabPhotosBtn=document.getElementById("tabPhotosBtn"),photoTabBadge=document.getElementById("photoTabBadge"),photoGalleryEl=document.getElementById("photoGallery"),chatListEl=document.getElementById("chatList"),chatCountEl=document.getElementById("chatCount"),messagesEl=document.getElementById("messages"),emptyStateEl=document.getElementById("emptyState"),form=document.getElementById("form"),input=document.getElementById("input"),sendBtn=document.getElementById("sendBtn"),lockBtn=document.getElementById("lockBtn"),modelPicker=document.getElementById("modelPicker"),modelBtn=document.getElementById("modelBtn"),modelBtnLabel=document.getElementById("modelBtnLabel"),modelMenu=document.getElementById("modelMenu"),photoInput=document.getElementById("photoInput"),videoInput=document.getElementById("videoInput"),audioInput=document.getElementById("audioInput"),cameraInput=document.getElementById("cameraInput"),fileInput=document.getElementById("fileInput"),attachBtn=document.getElementById("attachBtn"),attachMenu=document.getElementById("attachMenu"),pickPhotosBtn=document.getElementById("pickPhotosBtn"),pickVideosBtn=document.getElementById("pickVideosBtn"),pickAudioBtn=document.getElementById("pickAudioBtn"),pickCameraBtn=document.getElementById("pickCameraBtn"),pickFilesBtn=document.getElementById("pickFilesBtn"),attachmentsEl=document.getElementById("attachments"),authModal=document.getElementById("authModal"),authForm=document.getElementById("authForm"),authInput=document.getElementById("authInput"),authError=document.getElementById("authError"),lightbox=document.getElementById("lightbox"),lightboxImg=document.getElementById("lightboxImg"),lightboxTitle=document.getElementById("lightboxTitle"),lightboxSub=document.getElementById("lightboxSub"),lightboxCloseBtn=document.getElementById("lightboxCloseBtn"),lightboxDownloadBtn=document.getElementById("lightboxDownloadBtn"),lightboxPrevBtn=document.getElementById("lightboxPrevBtn"),lightboxNextBtn=document.getElementById("lightboxNextBtn"),lightboxOpenChatBtn=document.getElementById("lightboxOpenChatBtn"),lightboxDeleteBtn=document.getElementById("lightboxDeleteBtn"),lightboxStage=document.getElementById("lightboxStage");
+    const sidebar=document.getElementById("sidebar"),sidebarBackdrop=document.getElementById("sidebarBackdrop"),menuBtn=document.getElementById("menuBtn"),closeSidebarBtn=document.getElementById("closeSidebarBtn"),newChatSidebarBtn=document.getElementById("newChatSidebarBtn"),newChatHeaderBtn=document.getElementById("newChatHeaderBtn"),chatListEl=document.getElementById("chatList"),chatCountEl=document.getElementById("chatCount"),messagesEl=document.getElementById("messages"),emptyStateEl=document.getElementById("emptyState"),form=document.getElementById("form"),input=document.getElementById("input"),sendBtn=document.getElementById("sendBtn"),lockBtn=document.getElementById("lockBtn"),modelPicker=document.getElementById("modelPicker"),modelBtn=document.getElementById("modelBtn"),modelBtnLabel=document.getElementById("modelBtnLabel"),modelMenu=document.getElementById("modelMenu"),photoInput=document.getElementById("photoInput"),videoInput=document.getElementById("videoInput"),audioInput=document.getElementById("audioInput"),cameraInput=document.getElementById("cameraInput"),fileInput=document.getElementById("fileInput"),attachBtn=document.getElementById("attachBtn"),attachMenu=document.getElementById("attachMenu"),pickPhotosBtn=document.getElementById("pickPhotosBtn"),pickVideosBtn=document.getElementById("pickVideosBtn"),pickAudioBtn=document.getElementById("pickAudioBtn"),pickCameraBtn=document.getElementById("pickCameraBtn"),pickFilesBtn=document.getElementById("pickFilesBtn"),attachmentsEl=document.getElementById("attachments"),authModal=document.getElementById("authModal"),authForm=document.getElementById("authForm"),authInput=document.getElementById("authInput"),authError=document.getElementById("authError"),lightbox=document.getElementById("lightbox"),lightboxImg=document.getElementById("lightboxImg"),lightboxTitle=document.getElementById("lightboxTitle"),lightboxSub=document.getElementById("lightboxSub"),lightboxCloseBtn=document.getElementById("lightboxCloseBtn"),lightboxDownloadBtn=document.getElementById("lightboxDownloadBtn"),lightboxPrevBtn=document.getElementById("lightboxPrevBtn"),lightboxNextBtn=document.getElementById("lightboxNextBtn"),lightboxOpenChatBtn=document.getElementById("lightboxOpenChatBtn"),lightboxDeleteBtn=document.getElementById("lightboxDeleteBtn"),lightboxStage=document.getElementById("lightboxStage");
     const DEFAULT_MODELS=[
       {id:"gemini-4-helium",name:"🧠 Сложные задачи · Helium 4",description:"Для сложных задач и глубокого разбора"},
       {id:"gemini-4-hydrogen",name:"⚖️ На каждый день · Hydrogen 4",description:"Баланс ума и скорости на каждый день"},
@@ -1459,7 +1434,8 @@
 
     // IndexedDB storage for sent photos (survives reloads without hitting 5MB localStorage limit)
     const MEDIA_DB="gchat_media_v1",MEDIA_STORE="images";
-    let mediaDbPromise=null,galleryItems=[],sidebarTab="chats",lbList=[],lbIndex=0;
+    let mediaDbPromise=null,galleryItems=[],chatPhotosMap=new Map(),lbList=[],lbIndex=0;
+    const expandedPhotoChats=new Set();
     function openMediaDb(){
       if(!window.indexedDB)return Promise.resolve(null);
       if(mediaDbPromise)return mediaDbPromise;
@@ -1523,43 +1499,13 @@
     }
     async function refreshGallery(){
       galleryItems=await getAllMedia();
-      photoTabBadge.textContent=String(galleryItems.length);
-      if(sidebarTab==="photos"){
-        chatCountEl.textContent=galleryItems.length===1?"1 фото":`${galleryItems.length} фото`;
+      chatPhotosMap=new Map();
+      for(const it of galleryItems){
+        if(!it.chatId)continue;
+        if(!chatPhotosMap.has(it.chatId))chatPhotosMap.set(it.chatId,[]);
+        chatPhotosMap.get(it.chatId).push(it);
       }
-      photoGalleryEl.innerHTML="";
-      if(!galleryItems.length){
-        photoGalleryEl.innerHTML='<div class="gallery-empty">Пока нет фото.<br>Все отправленные в чат картинки появятся здесь.</div>';
-        return;
-      }
-      galleryItems.forEach((it,idx)=>{
-        const btn=document.createElement("button");
-        btn.type="button";
-        btn.className="gallery-tile";
-        const im=document.createElement("img");
-        im.src=it.dataUrl;
-        im.alt=it.name||"Фото";
-        im.loading="lazy";
-        btn.appendChild(im);
-        btn.addEventListener("click",()=>openLightbox(galleryItems,idx,true));
-        photoGalleryEl.appendChild(btn);
-      });
-    }
-    function setSidebarTab(tab){
-      sidebarTab=tab==="photos"?"photos":"chats";
-      const isPhotos=sidebarTab==="photos";
-      tabChatsBtn.classList.toggle("active",!isPhotos);
-      tabChatsBtn.setAttribute("aria-selected",!isPhotos?"true":"false");
-      tabPhotosBtn.classList.toggle("active",isPhotos);
-      tabPhotosBtn.setAttribute("aria-selected",isPhotos?"true":"false");
-      chatListEl.classList.toggle("hidden",isPhotos);
-      newChatSidebarBtn.classList.toggle("hidden",isPhotos);
-      photoGalleryEl.classList.toggle("hidden",!isPhotos);
-      if(isPhotos){
-        refreshGallery();
-      }else{
-        renderChatList();
-      }
+      renderChatList();
     }
     function renderLightboxFrame(){
       const it=lbList[lbIndex];if(!it)return;
@@ -1593,9 +1539,6 @@
     lightboxDownloadBtn.addEventListener("click",()=>{const it=lbList[lbIndex];if(!it?.dataUrl)return;const a=document.createElement("a");a.href=it.dataUrl;a.download=it.name||"photo.jpg";a.click();});
     lightboxOpenChatBtn.addEventListener("click",()=>{const it=lbList[lbIndex];if(!it?.chatId)return;closeLightbox();switchChat(it.chatId);});
     lightboxDeleteBtn.addEventListener("click",async()=>{const it=lbList[lbIndex];if(!it?.id)return;await deleteMediaItem(it.id);lbList=lbList.filter(x=>x.id!==it.id);document.querySelectorAll(`[data-img-id="${it.id}"]`).forEach(el=>el.remove());await refreshGallery();if(!lbList.length)closeLightbox();else{lbIndex=Math.min(lbIndex,lbList.length-1);renderLightboxFrame();}});
-    tabChatsBtn.addEventListener("click",()=>setSidebarTab("chats"));
-    tabPhotosBtn.addEventListener("click",()=>setSidebarTab("photos"));
-    galleryHeaderBtn.addEventListener("click",()=>{setSidebarTab("photos");openSidebar();});
 
     const snowCanvas=document.getElementById("snowCanvas");
     const snowReduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1675,8 +1618,76 @@
     const getActiveChat=()=>chats.find(c=>c.id===activeChatId)||null;
     function createChat(sw=true){const ee=chats.find(c=>c.messages.length===0);if(ee&&sw){activeChatId=ee.id;saveChats();renderChatList();renderMessages();closeSidebar();input.focus();return ee;}const c={id:genId(),title:"Новый чат",model:currentModel||localStorage.getItem("selected_model")||"gemini-3.5-flash-lite",updatedAt:Date.now(),messages:[]};chats.unshift(c);activeChatId=c.id;saveChats();if(sw){renderChatList();renderMessages();closeSidebar();input.focus();}return c;}
     function switchChat(id){if(!chats.some(c=>c.id===id))return;activeChatId=id;const c=getActiveChat();if(c?.model&&modelsData.some(m=>m.id===c.model)){currentModel=c.model;renderModelPicker();}saveChats();renderChatList();renderMessages();closeSidebar();input.focus();}
-    function deleteChat(id){chats=chats.filter(c=>c.id!==id);if(activeChatId===id){if(chats.length>0)activeChatId=chats[0].id;else createChat(false);}saveChats();renderChatList();renderMessages();}
-    function renderChatList(){chatListEl.innerHTML="";const sorted=[...chats].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));if(sidebarTab==="chats")chatCountEl.textContent=sorted.length===1?"1 чат":sorted.length>=2&&sorted.length<=4?`${sorted.length} чата`:`${sorted.length} чатов`;if(!sorted.length){chatListEl.innerHTML='<div class="chat-empty-note">Пока нет чатов</div>';return;}for(const c of sorted){const it=document.createElement("div");it.className="chat-item"+(c.id===activeChatId?" active":"");const t=document.createElement("span");t.className="chat-item-title";t.textContent=c.title||"Новый чат";const d=document.createElement("button");d.className="chat-item-del";d.type="button";d.textContent="×";d.addEventListener("click",e=>{e.stopPropagation();deleteChat(c.id);});it.append(t,d);it.addEventListener("click",()=>switchChat(c.id));chatListEl.appendChild(it);}}
+    function deleteChat(id){
+      const oldPhotos=chatPhotosMap.get(id)||[];
+      if(oldPhotos.length){Promise.all(oldPhotos.map(p=>deleteMediaItem(p.id))).then(()=>refreshGallery());}
+      expandedPhotoChats.delete(id);
+      chats=chats.filter(c=>c.id!==id);
+      if(activeChatId===id){if(chats.length>0)activeChatId=chats[0].id;else createChat(false);}
+      saveChats();renderChatList();renderMessages();
+    }
+    function renderChatList(){
+      chatListEl.innerHTML="";
+      const sorted=[...chats].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+      chatCountEl.textContent=sorted.length===1?"1 чат":sorted.length>=2&&sorted.length<=4?`${sorted.length} чата`:`${sorted.length} чатов`;
+      if(!sorted.length){chatListEl.innerHTML='<div class="chat-empty-note">Пока нет чатов</div>';return;}
+      for(const c of sorted){
+        const grp=document.createElement("div");
+        grp.className="chat-group";
+        const it=document.createElement("div");
+        it.className="chat-item"+(c.id===activeChatId?" active":"");
+        const t=document.createElement("span");
+        t.className="chat-item-title";
+        t.textContent=c.title||"Новый чат";
+        const d=document.createElement("button");
+        d.className="chat-item-del";
+        d.type="button";
+        d.textContent="×";
+        d.addEventListener("click",e=>{e.stopPropagation();deleteChat(c.id);});
+        it.append(t,d);
+        it.addEventListener("click",()=>switchChat(c.id));
+        grp.appendChild(it);
+        const photos=chatPhotosMap.get(c.id)||[];
+        if(photos.length){
+          const isOpen=expandedPhotoChats.has(c.id);
+          const tog=document.createElement("button");
+          tog.type="button";
+          tog.className="chat-photos-toggle"+(isOpen?" open":"");
+          const lbl=document.createElement("span");
+          lbl.textContent=`🖼 ${photos.length} фото`;
+          const chv=document.createElement("span");
+          chv.className="chat-photos-chevron";
+          chv.textContent="▾";
+          tog.append(lbl,chv);
+          tog.addEventListener("click",e=>{
+            e.stopPropagation();
+            if(expandedPhotoChats.has(c.id))expandedPhotoChats.delete(c.id);
+            else expandedPhotoChats.add(c.id);
+            renderChatList();
+          });
+          grp.appendChild(tog);
+          if(isOpen){
+            const grid=document.createElement("div");
+            grid.className="chat-photos-grid";
+            photos.forEach((p,idx)=>{
+              const tb=document.createElement("button");
+              tb.type="button";
+              tb.className="chat-photo-tile";
+              if(p.id)tb.dataset.imgId=p.id;
+              const im=document.createElement("img");
+              im.src=p.dataUrl;
+              im.alt=p.name||"Фото";
+              im.loading="lazy";
+              tb.appendChild(im);
+              tb.addEventListener("click",e=>{e.stopPropagation();openLightbox(photos,idx);});
+              grid.appendChild(tb);
+            });
+            grp.appendChild(grid);
+          }
+        }
+        chatListEl.appendChild(grp);
+      }
+    }
     const openSidebar=()=>{closeModelMenu();closeAttachMenu();sidebar.classList.add("open");sidebarBackdrop.classList.add("open");},closeSidebar=()=>{sidebar.classList.remove("open");sidebarBackdrop.classList.remove("open");};
     menuBtn.addEventListener("click",openSidebar);closeSidebarBtn.addEventListener("click",closeSidebar);sidebarBackdrop.addEventListener("click",closeSidebar);newChatSidebarBtn.addEventListener("click",()=>createChat(true));newChatHeaderBtn.addEventListener("click",()=>createChat(true));
     const escapeHtml=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
