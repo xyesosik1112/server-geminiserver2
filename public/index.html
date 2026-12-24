@@ -15,6 +15,7 @@
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.onKatexLoaded && window.onKatexLoaded()"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js" onload="window.onMermaidLoaded && window.onMermaidLoaded()"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -475,6 +476,51 @@
       border-radius: 10px;
       overflow-x: auto;
     }
+    .diagram-card {
+      background: #0f131b;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      margin: 8px 0;
+      overflow: hidden;
+    }
+    .diagram-canvas {
+      padding: 12px;
+      overflow-x: auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .diagram-canvas svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+    .diagram-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .diagram-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .diagram-btn {
+      font: inherit;
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .diagram-btn:hover { background: var(--surface-3); }
     .msg.assistant code.inline {
       background: rgba(255, 255, 255, 0.08);
       border-radius: 5px;
@@ -860,10 +906,10 @@
       <div class="header-actions">
         <div class="model-select-wrap">
           <select id="model" title="Выбрать модель">
-            <option value="gemini-4-helium">🧠 Умная · Helium 4</option>
-            <option value="gemini-4-hydrogen">⚖️ Оптимальная · Hydrogen 4</option>
-            <option value="gemini-3.8-flash">⚡ Быстрая · Flash 3.8</option>
-            <option value="gemini-3.5-flash-lite" selected>🚀 Лёгкая · Flash-Lite</option>
+            <option value="gemini-4-helium">🧠 Сложные задачи · Helium 4</option>
+            <option value="gemini-4-hydrogen">⚖️ На каждый день · Hydrogen 4</option>
+            <option value="gemini-3.8-flash">⚡ Быстрая · 3.8 Flash</option>
+            <option value="gemini-3.5-flash-lite" selected>🪶 Простые вопросы · 3.5 Lite</option>
           </select>
         </div>
         <button id="lockBtn" class="icon-btn hidden" type="button" title="Сменить пароль">
@@ -1280,11 +1326,112 @@
       if (typeof renderMessages === "function") renderMessages();
     };
 
+    let mermaidSeq = 0;
+    let mermaidReady = false;
+    window.onMermaidLoaded = () => {
+      try {
+        window.mermaid.initialize({
+          startOnLoad: false,
+          theme: "dark",
+          securityLevel: "strict",
+          themeVariables: {
+            darkMode: true,
+            background: "#0f131b",
+            primaryColor: "#143531",
+            primaryBorderColor: "#10b981",
+            primaryTextColor: "#eef1f7",
+            lineColor: "#6ee7b7",
+            secondaryColor: "#1a202c",
+            tertiaryColor: "#131720",
+          },
+        });
+        mermaidReady = true;
+        renderMermaidBlocks();
+      } catch {}
+    };
+
+    function sanitizeSvg(rawSvg) {
+      let s = String(rawSvg || "").trim();
+      const idx = s.search(/<svg[\s>]/i);
+      if (idx === -1) return null;
+      s = s.slice(idx);
+      const endIdx = s.toLowerCase().lastIndexOf("</svg>");
+      if (endIdx === -1) return null;
+      s = s.slice(0, endIdx + 6);
+      s = s.replace(/<script[\s\S]*?<\/script>/gi, "");
+      s = s.replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "");
+      s = s.replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+      s = s.replace(/javascript:/gi, "");
+      return s;
+    }
+
+    function renderMermaidBlocks() {
+      if (!mermaidReady || !window.mermaid) return;
+      document.querySelectorAll(".mermaid-pending").forEach(async (el) => {
+        el.classList.remove("mermaid-pending");
+        const code = el.dataset.code || "";
+        try {
+          const id = "mmd-" + (++mermaidSeq);
+          const { svg } = await window.mermaid.render(id, code);
+          const canvas = el.querySelector(".diagram-canvas");
+          if (canvas) canvas.innerHTML = svg;
+        } catch {
+          const canvas = el.querySelector(".diagram-canvas");
+          if (canvas) canvas.innerHTML = `<pre style="margin:0;width:100%"><code>${escapeHtml(code)}</code></pre>`;
+        }
+      });
+    }
+
+    function downloadSvgElement(svgEl, asPng) {
+      if (!svgEl) return;
+      const clone = svgEl.cloneNode(true);
+      if (!clone.getAttribute("xmlns")) clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      const serializer = new XMLSerializer();
+      const svgStr = serializer.serializeToString(clone);
+      if (!asPng) {
+        const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "schema.svg";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+      const vb = clone.viewBox && clone.viewBox.baseVal;
+      const rect = svgEl.getBoundingClientRect();
+      const w = Math.max(320, Math.round((vb && vb.width) || rect.width || 800)) * 2;
+      const h = Math.max(240, Math.round((vb && vb.height) || rect.height || 600)) * 2;
+      const img = new Image();
+      const blob = new Blob([svgStr], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#0f131b";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        cv.toBlob((pngBlob) => {
+          if (!pngBlob) return;
+          const pu = URL.createObjectURL(pngBlob);
+          const a = document.createElement("a");
+          a.href = pu;
+          a.download = "schema.png";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(pu), 1000);
+        }, "image/png");
+      };
+      img.src = url;
+    }
+
     function renderMarkdown(raw) {
       const codeBlocks = [];
       let text = String(raw || "").replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
         const idx = codeBlocks.length;
-        codeBlocks.push(escapeHtml(code.replace(/\n$/, "")));
+        codeBlocks.push({ lang: String(lang || "").toLowerCase(), code: code.replace(/\n$/, "") });
         return `\u0000CODE${idx}\u0000`;
       });
 
@@ -1380,13 +1527,30 @@
       });
       html = html.replace(/\u0000ICODE(\d+)\u0000/g, (_, idx) => inlineCodes[Number(idx)]);
       html = html.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => {
-        return `<pre><button class="copy-code" type="button" data-code-idx="${idx}">Копировать</button><code>${codeBlocks[Number(idx)]}</code></pre>`;
+        const blk = codeBlocks[Number(idx)];
+        if (blk.lang === "svg") {
+          const clean = sanitizeSvg(blk.code);
+          if (clean) {
+            return `<div class="diagram-card"><div class="diagram-canvas">${clean}</div><div class="diagram-bar"><span>Схема (SVG)</span><div class="diagram-actions"><button class="diagram-btn" type="button" data-dl="png">PNG</button><button class="diagram-btn" type="button" data-dl="svg">SVG</button></div></div></div>`;
+          }
+        }
+        if (blk.lang === "mermaid") {
+          return `<div class="diagram-card mermaid-pending" data-code="${escapeHtml(blk.code)}"><div class="diagram-canvas"><span style="color:#8a94a6;font-size:12px;">Рисую схему…</span></div><div class="diagram-bar"><span>Блок-схема</span><div class="diagram-actions"><button class="diagram-btn" type="button" data-dl="png">PNG</button><button class="diagram-btn" type="button" data-dl="svg">SVG</button></div></div></div>`;
+        }
+        return `<pre><button class="copy-code" type="button" data-code-idx="${idx}">Копировать</button><code>${escapeHtml(blk.code)}</code></pre>`;
       });
 
       return html;
     }
 
     messagesEl.addEventListener("click", (e) => {
+      const dlBtn = e.target.closest("[data-dl]");
+      if (dlBtn) {
+        const card = dlBtn.closest(".diagram-card");
+        const svgEl = card ? card.querySelector("svg") : null;
+        if (svgEl) downloadSvgElement(svgEl, dlBtn.dataset.dl === "png");
+        return;
+      }
       const btn = e.target.closest(".copy-code");
       if (!btn) return;
       const codeEl = btn.parentElement.querySelector("code");
@@ -1751,6 +1915,7 @@
         const body = document.createElement("div");
         body.innerHTML = renderMarkdown(text);
         div.appendChild(body);
+        setTimeout(renderMermaidBlocks, 0);
       } else if (text) {
         const span = document.createElement("span");
         span.textContent = text;
