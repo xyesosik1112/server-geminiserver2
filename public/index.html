@@ -9,6 +9,7 @@
       --bg: #0b0d12;
       --surface: #131720;
       --surface-2: #1a202c;
+      --surface-3: #222938;
       --border: rgba(255, 255, 255, 0.08);
       --border-strong: rgba(255, 255, 255, 0.14);
       --text: #eef1f7;
@@ -20,6 +21,7 @@
       --danger-border: rgba(239, 68, 68, 0.45);
       --danger-text: #fecaca;
       --radius: 16px;
+      --sidebar-w: 270px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -35,9 +37,177 @@
 
     body {
       display: flex;
-      flex-direction: column;
       height: 100dvh;
       overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-w);
+      background: #0f131b;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar.open {
+      transform: translateX(0);
+    }
+
+    .sidebar-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(2px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .sidebar-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sidebar-top {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .new-chat-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .new-chat-btn:hover {
+      background: var(--surface-3);
+      border-color: rgba(59, 130, 246, 0.5);
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 13.5px;
+      border: 1px solid transparent;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .chat-item:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
+    .chat-item.active {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chat-item-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chat-item-del {
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      line-height: 1;
+      flex-shrink: 0;
+      opacity: 0.7;
+    }
+
+    .chat-item-del:hover {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      opacity: 1;
+    }
+
+    .chat-empty-note {
+      padding: 16px 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .sidebar-footer {
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Main app column */
+    .app {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100dvh;
+    }
+
+    /* Desktop persistent sidebar */
+    @media (min-width: 860px) {
+      .sidebar {
+        position: static;
+        transform: none;
+        flex-shrink: 0;
+      }
+      .sidebar-backdrop, #closeSidebarBtn {
+        display: none !important;
+      }
+      #menuBtn {
+        display: none;
+      }
     }
 
     /* Header */
@@ -46,18 +216,25 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
+      gap: 8px;
+      padding: 10px 12px;
       background: rgba(19, 23, 32, 0.85);
       backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border);
       z-index: 10;
     }
 
-    .brand {
+    .header-left {
       display: flex;
       align-items: center;
       gap: 8px;
+      min-width: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
       font-weight: 600;
       font-size: 15px;
       white-space: nowrap;
@@ -85,7 +262,7 @@
     .model-select-wrap {
       position: relative;
       max-width: 210px;
-      min-width: 120px;
+      min-width: 110px;
       flex: 1;
     }
 
@@ -97,7 +274,7 @@
       color: var(--text);
       border: 1px solid var(--border-strong);
       border-radius: 10px;
-      padding: 7px 28px 7px 10px;
+      padding: 7px 26px 7px 10px;
       font-size: 13px;
       font-weight: 500;
       outline: none;
@@ -429,7 +606,7 @@
     button#sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
     button#sendBtn svg { width: 17px; height: 17px; }
 
-    /* Password modal (only shown if server requires password) */
+    /* Password modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -511,65 +688,99 @@
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="brand-dot"></div>
-      <span>Gemini</span>
-    </div>
-    <div class="header-actions">
-      <div class="model-select-wrap">
-        <select id="model" title="Выбрать модель">
-          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
-        </select>
-      </div>
-      <button id="lockBtn" class="icon-btn hidden" type="button" title="Сменить пароль">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+  <!-- Sidebar -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+      <button class="new-chat-btn" id="newChatSidebarBtn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
         </svg>
+        <span>Новый чат</span>
       </button>
-      <button id="clearBtn" class="icon-btn" type="button" title="Очистить чат">
+      <button class="icon-btn" id="closeSidebarBtn" type="button" title="Закрыть">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6"></polyline>
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-          <path d="M10 11v6"></path>
-          <path d="M14 11v6"></path>
-          <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
       </button>
     </div>
-  </header>
+    <div class="chat-list" id="chatList"></div>
+    <div class="sidebar-footer">
+      <span id="chatCount">0 чатов</span>
+      <span>Сохранено в браузере</span>
+    </div>
+  </aside>
 
-  <main id="messages">
-    <div class="empty-state" id="emptyState">
-      <div class="spark">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>
-        </svg>
+  <!-- Main column -->
+  <div class="app">
+    <header>
+      <div class="header-left">
+        <button id="menuBtn" class="icon-btn" type="button" title="Чаты">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="brand">
+          <div class="brand-dot"></div>
+          <span>Gemini</span>
+        </div>
       </div>
-      <h2>Чем помочь?</h2>
-      <p>Выбери модель сверху, прикрепи файл при необходимости и напиши сообщение.</p>
-    </div>
-  </main>
+      <div class="header-actions">
+        <div class="model-select-wrap">
+          <select id="model" title="Выбрать модель">
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+          </select>
+        </div>
+        <button id="lockBtn" class="icon-btn hidden" type="button" title="Сменить пароль">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </button>
+        <button id="newChatHeaderBtn" class="icon-btn" type="button" title="Новый чат">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
 
-  <footer>
-    <div class="attachments" id="attachments"></div>
-    <form class="composer" id="form">
-      <input id="fileInput" type="file" multiple accept="image/*,application/pdf,text/*,.json,.md,.js,.py,.ts,.html,.css" hidden />
-      <button id="attachBtn" class="icon-btn" type="button" title="Прикрепить файл">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
-        </svg>
-      </button>
-      <textarea id="input" rows="1" placeholder="Напиши сообщение..."></textarea>
-      <button id="sendBtn" type="submit" title="Отправить">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="22" y1="2" x2="11" y2="13"></line>
-          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-        </svg>
-      </button>
-    </form>
-  </footer>
+    <main id="messages">
+      <div class="empty-state" id="emptyState">
+        <div class="spark">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z"/>
+          </svg>
+        </div>
+        <h2>Чем помочь?</h2>
+        <p>Выбери модель сверху, прикрепи файл при необходимости и напиши сообщение.</p>
+      </div>
+    </main>
+
+    <footer>
+      <div class="attachments" id="attachments"></div>
+      <form class="composer" id="form">
+        <input id="fileInput" type="file" multiple accept="image/*,application/pdf,text/*,.json,.md,.js,.py,.ts,.html,.css" hidden />
+        <button id="attachBtn" class="icon-btn" type="button" title="Прикрепить файл">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+          </svg>
+        </button>
+        <textarea id="input" rows="1" placeholder="Напиши сообщение..."></textarea>
+        <button id="sendBtn" type="submit" title="Отправить">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+    </footer>
+  </div>
 
   <!-- Password modal -->
   <div class="modal-backdrop hidden" id="authModal">
@@ -583,12 +794,23 @@
   </div>
 
   <script>
+    const STORAGE_KEY = "gemini_chats_v1";
+    const ACTIVE_CHAT_KEY = "gemini_active_chat_id";
+
+    const sidebar = document.getElementById("sidebar");
+    const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+    const menuBtn = document.getElementById("menuBtn");
+    const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+    const newChatSidebarBtn = document.getElementById("newChatSidebarBtn");
+    const newChatHeaderBtn = document.getElementById("newChatHeaderBtn");
+    const chatListEl = document.getElementById("chatList");
+    const chatCountEl = document.getElementById("chatCount");
+
     const messagesEl = document.getElementById("messages");
     const emptyStateEl = document.getElementById("emptyState");
     const form = document.getElementById("form");
     const input = document.getElementById("input");
     const sendBtn = document.getElementById("sendBtn");
-    const clearBtn = document.getElementById("clearBtn");
     const lockBtn = document.getElementById("lockBtn");
     const modelSelect = document.getElementById("model");
     const fileInput = document.getElementById("fileInput");
@@ -601,8 +823,179 @@
 
     let appPassword = localStorage.getItem("app_password") || "";
     let needsPassword = false;
-    let history = [];
+    let chats = [];
+    let activeChatId = null;
     let pendingAttachments = [];
+    // Keep full base64 attachment payloads in memory for the current tab session
+    const runtimeAttachments = new Map();
+
+    function genId() {
+      return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    }
+
+    function loadChats() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        chats = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(chats)) chats = [];
+      } catch {
+        chats = [];
+      }
+      const savedActive = localStorage.getItem(ACTIVE_CHAT_KEY);
+      if (savedActive && chats.some((c) => c.id === savedActive)) {
+        activeChatId = savedActive;
+      } else if (chats.length > 0) {
+        activeChatId = chats[0].id;
+      } else {
+        createChat(false);
+      }
+    }
+
+    function saveChats() {
+      try {
+        const compact = chats.map((c) => ({
+          id: c.id,
+          title: c.title,
+          model: c.model,
+          updatedAt: c.updatedAt,
+          messages: c.messages.map((m) => ({
+            role: m.role,
+            text: m.text,
+            attKey: m.attKey || null,
+            attachments: Array.isArray(m.attachments)
+              ? m.attachments.map((a) => ({ name: a.name, mimeType: a.mimeType }))
+              : [],
+          })),
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(compact));
+        if (activeChatId) localStorage.setItem(ACTIVE_CHAT_KEY, activeChatId);
+      } catch {
+        // Storage quota exceeded or unavailable
+      }
+    }
+
+    function getActiveChat() {
+      return chats.find((c) => c.id === activeChatId) || null;
+    }
+
+    function createChat(switchNow = true) {
+      // If current chat is already empty, just stay in it
+      const existingEmpty = chats.find((c) => c.messages.length === 0);
+      if (existingEmpty && switchNow) {
+        activeChatId = existingEmpty.id;
+        saveChats();
+        renderChatList();
+        renderMessages();
+        closeSidebar();
+        input.focus();
+        return existingEmpty;
+      }
+
+      const chat = {
+        id: genId(),
+        title: "Новый чат",
+        model: modelSelect.value || localStorage.getItem("selected_model") || "gemini-3.5-flash-lite",
+        updatedAt: Date.now(),
+        messages: [],
+      };
+      chats.unshift(chat);
+      activeChatId = chat.id;
+      saveChats();
+      if (switchNow) {
+        renderChatList();
+        renderMessages();
+        closeSidebar();
+        input.focus();
+      }
+      return chat;
+    }
+
+    function switchChat(id) {
+      if (!chats.some((c) => c.id === id)) return;
+      activeChatId = id;
+      const chat = getActiveChat();
+      if (chat?.model && [...modelSelect.options].some((o) => o.value === chat.model)) {
+        modelSelect.value = chat.model;
+      }
+      saveChats();
+      renderChatList();
+      renderMessages();
+      closeSidebar();
+      input.focus();
+    }
+
+    function deleteChat(id) {
+      chats = chats.filter((c) => c.id !== id);
+      if (activeChatId === id) {
+        if (chats.length > 0) {
+          activeChatId = chats[0].id;
+        } else {
+          createChat(false);
+        }
+      }
+      saveChats();
+      renderChatList();
+      renderMessages();
+    }
+
+    function renderChatList() {
+      chatListEl.innerHTML = "";
+      const sorted = [...chats].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      chatCountEl.textContent =
+        sorted.length === 1
+          ? "1 чат"
+          : sorted.length >= 2 && sorted.length <= 4
+          ? `${sorted.length} чата`
+          : `${sorted.length} чатов`;
+
+      if (sorted.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "chat-empty-note";
+        empty.textContent = "Пока нет чатов";
+        chatListEl.appendChild(empty);
+        return;
+      }
+
+      for (const c of sorted) {
+        const item = document.createElement("div");
+        item.className = "chat-item" + (c.id === activeChatId ? " active" : "");
+
+        const title = document.createElement("span");
+        title.className = "chat-item-title";
+        title.textContent = c.title || "Новый чат";
+
+        const del = document.createElement("button");
+        del.className = "chat-item-del";
+        del.type = "button";
+        del.title = "Удалить чат";
+        del.textContent = "×";
+        del.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteChat(c.id);
+        });
+
+        item.appendChild(title);
+        item.appendChild(del);
+        item.addEventListener("click", () => switchChat(c.id));
+        chatListEl.appendChild(item);
+      }
+    }
+
+    function openSidebar() {
+      sidebar.classList.add("open");
+      sidebarBackdrop.classList.add("open");
+    }
+
+    function closeSidebar() {
+      sidebar.classList.remove("open");
+      sidebarBackdrop.classList.remove("open");
+    }
+
+    menuBtn.addEventListener("click", openSidebar);
+    closeSidebarBtn.addEventListener("click", closeSidebar);
+    sidebarBackdrop.addEventListener("click", closeSidebar);
+    newChatSidebarBtn.addEventListener("click", () => createChat(true));
+    newChatHeaderBtn.addEventListener("click", () => createChat(true));
 
     function escapeHtml(str) {
       return String(str)
@@ -621,16 +1014,11 @@
       });
 
       text = escapeHtml(text);
-
-      // Inline code
       text = text.replace(/`([^`\n]+)`/g, '<code class="inline">$1</code>');
-      // Bold & italic
       text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
       text = text.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
-      // Links
       text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 
-      // Blocks
       const lines = text.split("\n");
       const out = [];
       let inList = false;
@@ -711,7 +1099,8 @@
           return true;
         }
 
-        const saved = localStorage.getItem("selected_model");
+        const activeChat = getActiveChat();
+        const preferred = activeChat?.model || localStorage.getItem("selected_model");
         modelSelect.innerHTML = "";
         for (const m of data.models) {
           const opt = document.createElement("option");
@@ -720,8 +1109,8 @@
           modelSelect.appendChild(opt);
         }
 
-        if (saved && data.models.some((m) => m.id === saved)) {
-          modelSelect.value = saved;
+        if (preferred && data.models.some((m) => m.id === preferred)) {
+          modelSelect.value = preferred;
         } else if (data.defaultModel && data.models.some((m) => m.id === data.defaultModel)) {
           modelSelect.value = data.defaultModel;
         }
@@ -733,6 +1122,11 @@
 
     modelSelect.addEventListener("change", () => {
       localStorage.setItem("selected_model", modelSelect.value);
+      const chat = getActiveChat();
+      if (chat) {
+        chat.model = modelSelect.value;
+        saveChats();
+      }
     });
 
     lockBtn.addEventListener("click", () => showAuthModal(""));
@@ -744,24 +1138,6 @@
       const ok = await loadModels();
       if (ok) hideAuthModal();
     });
-
-    async function init() {
-      try {
-        const res = await fetch("/health");
-        const health = await res.json();
-        needsPassword = Boolean(health.needsPassword);
-        if (needsPassword) {
-          lockBtn.classList.remove("hidden");
-          if (!appPassword) {
-            showAuthModal("");
-            return;
-          }
-        }
-        await loadModels();
-      } catch {
-        // Ignore initial wake-up errors
-      }
-    }
 
     function autoGrow() {
       input.style.height = "auto";
@@ -842,6 +1218,19 @@
       return div;
     }
 
+    function renderMessages() {
+      messagesEl.querySelectorAll(".msg").forEach((el) => el.remove());
+      const chat = getActiveChat();
+      if (!chat || chat.messages.length === 0) {
+        emptyStateEl?.classList.remove("hidden");
+        return;
+      }
+      emptyStateEl?.classList.add("hidden");
+      for (const m of chat.messages) {
+        addBubble(m.role, m.text, m.attachments || []);
+      }
+    }
+
     function addTyping() {
       emptyStateEl?.classList.add("hidden");
       const div = document.createElement("div");
@@ -851,14 +1240,6 @@
       messagesEl.scrollTop = messagesEl.scrollHeight;
       return div;
     }
-
-    clearBtn.addEventListener("click", () => {
-      history = [];
-      pendingAttachments = [];
-      renderAttachments();
-      messagesEl.querySelectorAll(".msg").forEach((el) => el.remove());
-      emptyStateEl?.classList.remove("hidden");
-    });
 
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.shiftKey) {
@@ -872,17 +1253,44 @@
       const text = input.value.trim();
       if (!text && pendingAttachments.length === 0) return;
 
+      let chat = getActiveChat();
+      if (!chat) chat = createChat(false);
+
       const atts = [...pendingAttachments];
+      const attKey = atts.length > 0 ? genId() : null;
+      if (attKey) runtimeAttachments.set(attKey, atts);
+
       input.value = "";
       autoGrow();
       pendingAttachments = [];
       renderAttachments();
 
-      history.push({ role: "user", text, attachments: atts });
-      addBubble("user", text, atts);
+      const userMsg = {
+        role: "user",
+        text,
+        attKey,
+        attachments: atts.map((a) => ({ name: a.name, mimeType: a.mimeType })),
+      };
+
+      if (chat.messages.length === 0) {
+        const titleSrc = text || atts.map((a) => a.name).join(", ") || "Новый чат";
+        chat.title = titleSrc.length > 40 ? titleSrc.slice(0, 40) + "…" : titleSrc;
+      }
+      chat.model = modelSelect.value;
+      chat.updatedAt = Date.now();
+      chat.messages.push(userMsg);
+      saveChats();
+      renderChatList();
+      addBubble("user", text, userMsg.attachments);
 
       sendBtn.disabled = true;
       const typingEl = addTyping();
+
+      const apiMessages = chat.messages.map((m) => ({
+        role: m.role,
+        text: m.text,
+        attachments: m.attKey && runtimeAttachments.has(m.attKey) ? runtimeAttachments.get(m.attKey) : [],
+      }));
 
       try {
         const res = await fetch("/api/chat", {
@@ -893,14 +1301,15 @@
           },
           body: JSON.stringify({
             model: modelSelect.value,
-            messages: history,
+            messages: apiMessages,
           }),
         });
 
         typingEl.remove();
 
         if (res.status === 401) {
-          history.pop();
+          chat.messages.pop();
+          saveChats();
           showAuthModal("Неверный пароль доступа");
           return;
         }
@@ -908,20 +1317,47 @@
         const data = await res.json();
         if (!res.ok) {
           addBubble("error", data.error || "Ошибка сервера");
-          history.pop();
+          chat.messages.pop();
+          saveChats();
         } else {
-          history.push({ role: "assistant", text: data.reply });
+          chat.messages.push({ role: "assistant", text: data.reply });
+          chat.updatedAt = Date.now();
+          saveChats();
+          renderChatList();
           addBubble("assistant", data.reply);
         }
       } catch (err) {
         typingEl.remove();
         addBubble("error", "Не удалось связаться с сервером: " + err.message);
-        history.pop();
+        chat.messages.pop();
+        saveChats();
       } finally {
         sendBtn.disabled = false;
         input.focus();
       }
     });
+
+    async function init() {
+      loadChats();
+      renderChatList();
+      renderMessages();
+
+      try {
+        const res = await fetch("/health");
+        const health = await res.json();
+        needsPassword = Boolean(health.needsPassword);
+        if (needsPassword) {
+          lockBtn.classList.remove("hidden");
+          if (!appPassword) {
+            showAuthModal("");
+            return;
+          }
+        }
+        await loadModels();
+      } catch {
+        // Ignore initial wake-up errors
+      }
+    }
 
     init();
   </script>
