@@ -10,11 +10,16 @@ const MAX_UPLOAD_BYTES = 200 * 1024 * 1024; // 200 MB
 const quotaZeroModels = new Set(["gemini-4-neon", "gemini-2.5-flash"]);
 
 const CURATED_SLOTS = [
-  { key: "helium", re: /^gemini-4-helium/i, fallbackId: "gemini-4-helium", label: "🧠 Умная · Helium 4", description: "Для сложных задач и глубокого разбора" },
-  { key: "hydrogen", re: /^gemini-4-hydrogen/i, fallbackId: "gemini-4-hydrogen", label: "⚖️ Оптимальная · Hydrogen 4", description: "Баланс ума и скорости на каждый день" },
-  { key: "flash38", re: /^gemini-3\.8-flash/i, fallbackId: "gemini-3.8-flash", label: "⚡ Быстрая · Flash 3.8", description: "Шустрые ответы и разбор фото" },
-  { key: "flashlite", re: /^gemini-3\.5-flash-lite/i, fallbackId: "gemini-3.5-flash-lite", label: "🚀 Лёгкая · Flash-Lite", description: "Максимально быстрая, для простых вопросов" },
+  { key: "helium", re: /^gemini-4-helium/i, fallbackId: "gemini-4-helium", label: "🧠 Сложные задачи · Helium 4", description: "Для сложных задач и глубокого разбора" },
+  { key: "hydrogen", re: /^gemini-4-hydrogen/i, fallbackId: "gemini-4-hydrogen", label: "⚖️ На каждый день · Hydrogen 4", description: "Баланс ума и скорости на каждый день" },
+  { key: "flash38", re: /^gemini-3\.8-flash/i, fallbackId: "gemini-3.8-flash", label: "⚡ Быстрая · 3.8 Flash", description: "Шустрые ответы и разбор фото" },
+  { key: "flashlite", re: /^gemini-3\.5-flash-lite/i, fallbackId: "gemini-3.5-flash-lite", label: "🪶 Простые вопросы · 3.5 Lite", description: "Максимально лёгкая и быстрая" },
 ];
+
+const DIAGRAM_SYSTEM_INSTRUCTION =
+  "Если пользователь просит нарисовать схему, блок-схему, чертёж, график, геометрическую фигуру, физическую схему или учебную иллюстрацию, рисуй её прямо в ответе: " +
+  "для геометрии, графиков, векторов, физических и электрических схем используй блок ```svg ... ``` с явным viewBox, тёмным прозрачным или #0f131b фоном, чёткими контрастными линиями и читаемыми подписями на русском (sans-serif, без внешних ссылок и скриптов); " +
+  "для блок-схем, алгоритмов, таблиц процессов, иерархий и диаграмм последовательностей используй блок ```mermaid ... ``` (учитывай синтаксис Mermaid v11, оборачивай подписи со спецсимволами в двойные кавычки).";
 
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8");
 
@@ -306,7 +311,10 @@ const server = http.createServer(async (req, res) => {
         apiRes = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents }),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: DIAGRAM_SYSTEM_INSTRUCTION }] },
+            contents,
+          }),
         });
         data = await apiRes.json().catch(() => ({}));
         if (apiRes.status === 503 && attempt < 2) {
