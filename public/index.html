@@ -107,6 +107,38 @@
       gap: 8px;
       max-width: 900px;
       margin: 0 auto;
+      align-items: flex-end;
+    }
+    .attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: 900px;
+      margin: 0 auto 8px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chip button {
+      border: none;
+      background: none;
+      padding: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+    }
+    .attach-note {
+      font-size: 12px;
+      color: rgba(255,255,255,0.8);
+      margin-bottom: 4px;
     }
     textarea {
       flex: 1;
@@ -135,7 +167,10 @@
   <main id="messages"></main>
 
   <footer>
+    <div class="attachments" id="attachments"></div>
     <form class="composer" id="form">
+      <input id="fileInput" type="file" multiple accept="image/*,application/pdf,text/*,.json,.md,.js,.py,.ts,.html,.css" hidden />
+      <button id="attachBtn" type="button" title="Прикрепить файл">📎</button>
       <textarea id="input" rows="1" placeholder="Напиши сообщение... (Enter — отправить, Shift+Enter — перенос)"></textarea>
       <button id="sendBtn" class="primary" type="submit">Отправить</button>
     </form>
@@ -151,6 +186,9 @@
     const modelInput = document.getElementById("model");
     const passInput = document.getElementById("password");
     const statusEl = document.getElementById("status");
+    const fileInput = document.getElementById("fileInput");
+    const attachBtn = document.getElementById("attachBtn");
+    const attachmentsEl = document.getElementById("attachments");
 
     passInput.value = localStorage.getItem("app_password") || "";
     passInput.addEventListener("input", () => {
@@ -158,11 +196,68 @@
     });
 
     let history = [];
+    let pendingAttachments = [];
 
-    function addBubble(role, text) {
+    function renderAttachments() {
+      attachmentsEl.innerHTML = "";
+      pendingAttachments.forEach((att, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = att.name;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "×";
+        rm.addEventListener("click", () => {
+          pendingAttachments.splice(idx, 1);
+          renderAttachments();
+        });
+        chip.appendChild(rm);
+        attachmentsEl.appendChild(chip);
+      });
+    }
+
+    attachBtn.addEventListener("click", () => fileInput.click());
+
+    fileInput.addEventListener("change", async () => {
+      for (const file of fileInput.files) {
+        if (file.size > 10 * 1024 * 1024) {
+          addBubble("error", `Файл ${file.name} больше 10 МБ`);
+          continue;
+        }
+        const data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || "");
+            const base64 = result.includes(",") ? result.split(",")[1] : result;
+            resolve(base64);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        pendingAttachments.push({
+          name: file.name,
+          mimeType: file.type || "text/plain",
+          data,
+        });
+      }
+      fileInput.value = "";
+      renderAttachments();
+    });
+
+    function addBubble(role, text, attachments = []) {
       const div = document.createElement("div");
       div.className = `msg ${role}`;
-      div.textContent = text;
+      if (attachments.length > 0) {
+        const note = document.createElement("div");
+        note.className = "attach-note";
+        note.textContent = "📎 " + attachments.map((a) => a.name).join(", ");
+        div.appendChild(note);
+      }
+      if (text) {
+        const span = document.createElement("span");
+        span.textContent = text;
+        div.appendChild(span);
+      }
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
       return div;
@@ -170,6 +265,8 @@
 
     clearBtn.addEventListener("click", () => {
       history = [];
+      pendingAttachments = [];
+      renderAttachments();
       messagesEl.innerHTML = "";
       statusEl.textContent = "История очищена";
     });
@@ -184,11 +281,15 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = input.value.trim();
-      if (!text) return;
+      if (!text && pendingAttachments.length === 0) return;
 
+      const atts = [...pendingAttachments];
       input.value = "";
-      history.push({ role: "user", text });
-      addBubble("user", text);
+      pendingAttachments = [];
+      renderAttachments();
+
+      history.push({ role: "user", text, attachments: atts });
+      addBubble("user", text, atts);
 
       sendBtn.disabled = true;
       statusEl.textContent = "Думает...";
