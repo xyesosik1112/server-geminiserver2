@@ -5,7 +5,7 @@ const path = require("path");
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const APP_PASSWORD = process.env.APP_PASSWORD || "";
-const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8");
 
@@ -29,11 +29,22 @@ function readBody(req) {
   });
 }
 
+function checkAuth(req) {
+  if (!APP_PASSWORD) return true;
+  const provided = req.headers["x-app-password"] || "";
+  return provided === APP_PASSWORD;
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
   if (req.method === "GET" && url.pathname === "/health") {
-    return sendJson(res, 200, { ok: true, hasKey: Boolean(GEMINI_API_KEY), needsPassword: Boolean(APP_PASSWORD) });
+    return sendJson(res, 200, {
+      ok: true,
+      hasKey: Boolean(GEMINI_API_KEY),
+      needsPassword: Boolean(APP_PASSWORD),
+      defaultModel: DEFAULT_MODEL,
+    });
   }
 
   if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
@@ -41,16 +52,60 @@ const server = http.createServer(async (req, res) => {
     return res.end(INDEX_HTML);
   }
 
+  if (req.method === "GET" && url.pathname === "/api/models") {
+    if (!GEMINI_API_KEY) {
+      return sendJson(res, 500, { error: "Не задан GEMINI_API_KEY на сервере." });
+    }
+    if (!checkAuth(req)) {
+      return sendJson(res, 401, { error: "Неверный пароль доступа." });
+    }
+
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=${encodeURIComponent(GEMINI_API_KEY)}`;
+      const apiRes = await fetch(endpoint);
+      const data = await apiRes.json();
+      if (!apiRes.ok) {
+        return sendJson(res, apiRes.status, {
+          error: data?.error?.message || `Ошибка загрузки моделей (${apiRes.status})`,
+        });
+      }
+
+      const rawModels = Array.isArray(data.models) ? data.models : [];
+      const models = rawModels
+        .filter((m) => {
+          const id = String(m.name || "").replace(/^models\//, "");
+          const methods = Array.isArray(m.supportedGenerationMethods)
+            ? m.supportedGenerationMethods
+            : [];
+          if (!methods.includes("generateContent")) return false;
+          if (!id.startsWith("gemini-")) return false;
+          if (/(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use)/i.test(id)) return false;
+          return true;
+        })
+        .map((m) => ({
+          id: String(m.name || "").replace(/^models\//, ""),
+          name: m.displayName || String(m.name || "").replace(/^models\//, ""),
+          description: m.description || "",
+        }))
+        .sort((a, b) => {
+          // Put DEFAULT_MODEL first, then newer Gemini versions (4, 3.8, 3.6, 3.5...)
+          if (a.id === DEFAULT_MODEL) return -1;
+          if (b.id === DEFAULT_MODEL) return 1;
+          return b.id.localeCompare(a.id, undefined, { numeric: true });
+        });
+
+      return sendJson(res, 200, { models, defaultModel: DEFAULT_MODEL });
+    } catch (err) {
+      return sendJson(res, 502, { error: `Не удалось получить список моделей: ${err.message}` });
+    }
+  }
+
   if (req.method === "POST" && url.pathname === "/api/chat") {
     if (!GEMINI_API_KEY) {
       return sendJson(res, 500, { error: "Не задана переменная окружения GEMINI_API_KEY на сервере." });
     }
-
-    if (APP_PASSWORD) {
-      const provided = req.headers["x-app-password"] || "";
-      if (provided !== APP_PASSWORD) {
-        return sendJson(res, 401, { error: "Неверный пароль доступа." });
-      }
+    if (!checkAuth(req)) {
+      return sendJson(res, 401, { error: "Неверный пароль доступа." });
     }
 
     let payload;
@@ -62,7 +117,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     const messages = Array.isArray(payload.messages) ? payload.messages : [];
-    const model = typeof payload.model === "string" && payload.model.trim() ? payload.model.trim() : DEFAULT_MODEL;
+    const model =
+      typeof payload.model === "string" && payload.model.trim()
+        ? payload.model.trim()
+        : DEFAULT_MODEL;
 
     if (messages.length === 0) {
       return sendJson(res, 400, { error: "Пустой список сообщений." });
@@ -120,6 +178,6 @@ const server = http.createServer(async (req, res) => {
   sendJson(res, 404, { error: "Not found" });
 });
 
-server.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server running on http://0.0.0.0:${PORT}`);
 });
