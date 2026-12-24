@@ -1,28 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <radialGradient id="glow" cx="50%" cy="50%" r="48%">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.34"/>
-      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.14"/>
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#06b6d4" stop-opacity="0.12"/>
       <stop offset="100%" stop-color="#090b10" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="glass" x1="100" y1="100" x2="412" y2="412" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#10b981" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.11"/>
+    <linearGradient id="glass" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.09"/>
     </linearGradient>
-    <linearGradient id="rim" x1="100" y1="100" x2="412" y2="412" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.65"/>
+    <linearGradient id="rim" x1="96" y1="96" x2="416" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.60"/>
       <stop offset="100%" stop-color="#22d3ee" stop-opacity="0.28"/>
     </linearGradient>
-    <linearGradient id="bub" x1="145" y1="145" x2="365" y2="365" gradientUnits="userSpaceOnUse">
+    <linearGradient id="backBub" x1="210" y1="150" x2="380" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="frontBub" x1="138" y1="196" x2="326" y2="360" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#34d399"/>
-      <stop offset="100%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="#090b10"/>
   <circle cx="256" cy="256" r="236" fill="url(#glow)"/>
   <rect x="96" y="96" width="320" height="320" rx="92" fill="url(#glass)" stroke="url(#rim)" stroke-width="5"/>
-  <g transform="translate(136 136) scale(5)">
-    <path d="M15 8h18c5.5 0 10 4.5 10 10v10c0 5.5-4.5 10-10 10H20.8l-7.6 5.6c-1 .7-2.2 0-2.2-1.2v-5.2A9.9 9.9 0 0 1 5 28V18C5 12.5 9.5 8 15 8z" fill="url(#bub)"/>
-    <path d="M24 14.5l2.3 6.2 6.2 2.3-6.2 2.3L24 31.5l-2.3-6.2-6.2-2.3 6.2-2.3L24 14.5z" fill="#05211c"/>
-  </g>
+  <!-- Back chat bubble -->
+  <path d="M244 156h84c27 0 48 21 48 48v44c0 27-21 48-48 48h-8l22 22c5 5 1 13-6 12l-46-12h-46c-27 0-48-21-48-48v-66c0-27 21-48 48-48z" fill="url(#backBub)"/>
+  <!-- Front chat bubble -->
+  <path d="M184 202h98c28 0 50 22 50 50v48c0 28-22 50-50 50h-68l-46 30c-6 4-14 0-14-8v-28c-12-9-20-25-20-44v-48c0-28 22-50 50-50z" fill="url(#frontBub)"/>
+  <!-- Clean message lines inside front bubble -->
+  <rect x="176" y="246" width="114" height="18" rx="9" fill="#05231f" fill-opacity="0.72"/>
+  <rect x="176" y="282" width="76" height="18" rx="9" fill="#05231f" fill-opacity="0.52"/>
 </svg>
