@@ -247,46 +247,161 @@
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; letter-spacing: -0.02em; }
     .header-actions { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; justify-content: flex-end; }
 
-    .model-select-wrap {
+    .model-picker {
       position: relative;
       max-width: 268px;
       min-width: 140px;
       flex: 1;
     }
 
-    select#model {
+    .model-btn {
       width: 100%;
-      appearance: none;
-      -webkit-appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border-strong);
       border-radius: 999px;
-      padding: 8px 30px 8px 13px;
+      padding: 8px 12px 8px 13px;
       font-family: inherit;
       font-size: 13px;
       font-weight: 500;
-      outline: none;
       cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    .model-btn:hover { background: var(--surface-3); }
+    .model-picker.open .model-btn {
+      background: var(--surface-3);
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+    .model-btn-label {
+      overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      overflow: hidden;
-      transition: border-color 0.15s, background 0.15s;
+      text-align: left;
+      flex: 1;
+      min-width: 0;
     }
-    select#model:hover { background: var(--surface-3); }
-    select#model:focus { border-color: rgba(16, 185, 129, 0.55); }
+    .model-chevron {
+      width: 15px;
+      height: 15px;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s;
+    }
+    .model-picker.open .model-chevron {
+      transform: rotate(180deg);
+      color: #6ee7b7;
+    }
 
-    .model-select-wrap::after {
-      content: "";
+    .model-menu {
       position: absolute;
-      right: 12px;
-      top: 50%;
-      width: 6px;
-      height: 6px;
-      border-right: 1.6px solid var(--muted);
-      border-bottom: 1.6px solid var(--muted);
-      transform: translateY(-65%) rotate(45deg);
-      pointer-events: none;
+      top: calc(100% + 8px);
+      right: 0;
+      width: min(304px, calc(100vw - 24px));
+      background: rgba(19, 24, 34, 0.96);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 70;
+      transform-origin: top right;
+      animation: modelMenuPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes modelMenuPop {
+      from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .model-menu.hidden { display: none !important; }
+
+    .model-option {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .model-option:hover, .model-option:active {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .model-option.selected {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.08));
+      border-color: rgba(16, 185, 129, 0.32);
+    }
+    .model-opt-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+    .model-option.selected .model-opt-icon {
+      background: rgba(16, 185, 129, 0.18);
+    }
+    .model-opt-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .model-opt-title {
+      font-size: 13.3px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .model-opt-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .model-opt-check {
+      width: 18px;
+      height: 18px;
+      color: #34d399;
+      flex-shrink: 0;
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.15s, transform 0.15s;
+    }
+    .model-option.selected .model-opt-check {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    @media (max-width: 520px) {
+      .model-menu {
+        position: fixed;
+        top: calc(max(10px, env(safe-area-inset-top)) + 44px);
+        left: 12px;
+        right: 12px;
+        width: auto;
+        transform-origin: top center;
+      }
     }
 
     .icon-btn {
@@ -878,13 +993,14 @@
         </div>
       </div>
       <div class="header-actions">
-        <div class="model-select-wrap">
-          <select id="model" title="Выбрать модель">
-            <option value="gemini-4-helium">🧠 Сложные задачи · Helium 4</option>
-            <option value="gemini-4-hydrogen">⚖️ На каждый день · Hydrogen 4</option>
-            <option value="gemini-3.8-flash">⚡ Быстрая · 3.8 Flash</option>
-            <option value="gemini-3.5-flash-lite" selected>🪶 Простые вопросы · 3.5 Lite</option>
-          </select>
+        <div class="model-picker" id="modelPicker">
+          <button class="model-btn" id="modelBtn" type="button" aria-haspopup="listbox" aria-expanded="false" title="Выбрать модель">
+            <span class="model-btn-label" id="modelBtnLabel">🪶 Простые вопросы · 3.5 Lite</span>
+            <svg class="model-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="model-menu hidden" id="modelMenu" role="listbox"></div>
         </div>
         <button id="lockBtn" class="icon-btn hidden" type="button" title="Пароль">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -987,7 +1103,49 @@
 
   <script>
     const STORAGE_KEY="gemini_chats_v1",ACTIVE_CHAT_KEY="gemini_active_chat_id",HIDDEN_MODELS_KEY="gemini_hidden_models_v1";
-    const sidebar=document.getElementById("sidebar"),sidebarBackdrop=document.getElementById("sidebarBackdrop"),menuBtn=document.getElementById("menuBtn"),closeSidebarBtn=document.getElementById("closeSidebarBtn"),newChatSidebarBtn=document.getElementById("newChatSidebarBtn"),newChatHeaderBtn=document.getElementById("newChatHeaderBtn"),chatListEl=document.getElementById("chatList"),chatCountEl=document.getElementById("chatCount"),messagesEl=document.getElementById("messages"),emptyStateEl=document.getElementById("emptyState"),form=document.getElementById("form"),input=document.getElementById("input"),sendBtn=document.getElementById("sendBtn"),lockBtn=document.getElementById("lockBtn"),modelSelect=document.getElementById("model"),photoInput=document.getElementById("photoInput"),videoInput=document.getElementById("videoInput"),audioInput=document.getElementById("audioInput"),cameraInput=document.getElementById("cameraInput"),fileInput=document.getElementById("fileInput"),attachBtn=document.getElementById("attachBtn"),attachMenu=document.getElementById("attachMenu"),pickPhotosBtn=document.getElementById("pickPhotosBtn"),pickVideosBtn=document.getElementById("pickVideosBtn"),pickAudioBtn=document.getElementById("pickAudioBtn"),pickCameraBtn=document.getElementById("pickCameraBtn"),pickFilesBtn=document.getElementById("pickFilesBtn"),attachmentsEl=document.getElementById("attachments"),authModal=document.getElementById("authModal"),authForm=document.getElementById("authForm"),authInput=document.getElementById("authInput"),authError=document.getElementById("authError");
+    const sidebar=document.getElementById("sidebar"),sidebarBackdrop=document.getElementById("sidebarBackdrop"),menuBtn=document.getElementById("menuBtn"),closeSidebarBtn=document.getElementById("closeSidebarBtn"),newChatSidebarBtn=document.getElementById("newChatSidebarBtn"),newChatHeaderBtn=document.getElementById("newChatHeaderBtn"),chatListEl=document.getElementById("chatList"),chatCountEl=document.getElementById("chatCount"),messagesEl=document.getElementById("messages"),emptyStateEl=document.getElementById("emptyState"),form=document.getElementById("form"),input=document.getElementById("input"),sendBtn=document.getElementById("sendBtn"),lockBtn=document.getElementById("lockBtn"),modelPicker=document.getElementById("modelPicker"),modelBtn=document.getElementById("modelBtn"),modelBtnLabel=document.getElementById("modelBtnLabel"),modelMenu=document.getElementById("modelMenu"),photoInput=document.getElementById("photoInput"),videoInput=document.getElementById("videoInput"),audioInput=document.getElementById("audioInput"),cameraInput=document.getElementById("cameraInput"),fileInput=document.getElementById("fileInput"),attachBtn=document.getElementById("attachBtn"),attachMenu=document.getElementById("attachMenu"),pickPhotosBtn=document.getElementById("pickPhotosBtn"),pickVideosBtn=document.getElementById("pickVideosBtn"),pickAudioBtn=document.getElementById("pickAudioBtn"),pickCameraBtn=document.getElementById("pickCameraBtn"),pickFilesBtn=document.getElementById("pickFilesBtn"),attachmentsEl=document.getElementById("attachments"),authModal=document.getElementById("authModal"),authForm=document.getElementById("authForm"),authInput=document.getElementById("authInput"),authError=document.getElementById("authError");
+    const DEFAULT_MODELS=[
+      {id:"gemini-4-helium",name:"🧠 Сложные задачи · Helium 4",description:"Для сложных задач и глубокого разбора"},
+      {id:"gemini-4-hydrogen",name:"⚖️ На каждый день · Hydrogen 4",description:"Баланс ума и скорости на каждый день"},
+      {id:"gemini-3.8-flash",name:"⚡ Быстрая · 3.8 Flash",description:"Шустрые ответы и разбор фото"},
+      {id:"gemini-3.5-flash-lite",name:"🪶 Простые вопросы · 3.5 Lite",description:"Максимально лёгкая и быстрая"}
+    ];
+    let modelsData=[...DEFAULT_MODELS],currentModel="gemini-3.5-flash-lite";
+    const splitModelLabel=raw=>{const s=String(raw||"").trim(),sp=s.indexOf(" ");if(sp>0&&sp<=6)return{icon:s.slice(0,sp),title:s.slice(sp+1).trim()};return{icon:"✨",title:s};};
+    const closeModelMenu=()=>{modelMenu.classList.add("hidden");modelPicker.classList.remove("open");modelBtn.setAttribute("aria-expanded","false");};
+    const openModelMenu=()=>{closeAttachMenu();modelMenu.classList.remove("hidden");modelPicker.classList.add("open");modelBtn.setAttribute("aria-expanded","true");};
+    function renderModelPicker(){
+      const cur=modelsData.find(m=>m.id===currentModel)||modelsData[0];
+      if(cur){currentModel=cur.id;modelBtnLabel.textContent=cur.name||cur.id;}
+      modelMenu.innerHTML="";
+      for(const m of modelsData){
+        const {icon,title}=splitModelLabel(m.name||m.id);
+        const btn=document.createElement("button");
+        btn.type="button";
+        btn.className="model-option"+(m.id===currentModel?" selected":"");
+        btn.setAttribute("role","option");
+        btn.setAttribute("aria-selected",m.id===currentModel?"true":"false");
+        const ic=document.createElement("span");ic.className="model-opt-icon";ic.textContent=icon;
+        const body=document.createElement("span");body.className="model-opt-body";
+        const tt=document.createElement("span");tt.className="model-opt-title";tt.textContent=title;
+        body.appendChild(tt);
+        if(m.description){const ds=document.createElement("span");ds.className="model-opt-desc";ds.textContent=m.description;body.appendChild(ds);}
+        const chk=document.createElement("span");chk.className="model-opt-check";chk.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        btn.append(ic,body,chk);
+        btn.addEventListener("click",e=>{e.stopPropagation();setModel(m.id,true);closeModelMenu();});
+        modelMenu.appendChild(btn);
+      }
+    }
+    function setModel(id,persistChat=true){
+      if(!id||!modelsData.some(m=>m.id===id))return;
+      currentModel=id;
+      localStorage.setItem("selected_model",currentModel);
+      if(persistChat){const c=getActiveChat();if(c){c.model=currentModel;saveChats();}}
+      renderModelPicker();
+    }
+    modelBtn.addEventListener("click",e=>{e.stopPropagation();if(modelMenu.classList.contains("hidden"))openModelMenu();else closeModelMenu();});
+    document.addEventListener("click",e=>{if(!modelMenu.classList.contains("hidden")&&!modelPicker.contains(e.target))closeModelMenu();});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModelMenu();closeAttachMenu();}});
     let appPassword=localStorage.getItem("app_password")||"",needsPassword=false,chats=[],activeChatId=null,pendingAttachments=[];
     const runtimeAttachments=new Map();
     const genId=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
@@ -995,15 +1153,15 @@
     document.querySelectorAll(".quick-btn").forEach(b=>b.addEventListener("click",()=>{input.value=b.dataset.prompt||"";autoGrow();input.focus();}));
 
     function getHiddenModels(){try{const a=JSON.parse(localStorage.getItem(HIDDEN_MODELS_KEY)||"[]");return new Set(Array.isArray(a)?a:[]);}catch{return new Set();}}
-    function hideModelLocally(id){if(!id)return;const s=getHiddenModels();s.add(id);try{localStorage.setItem(HIDDEN_MODELS_KEY,JSON.stringify([...s]));}catch{}const o=[...modelSelect.options].find(x=>x.value===id);if(o&&modelSelect.options.length>1){o.remove();if(modelSelect.value===id||!modelSelect.value){modelSelect.selectedIndex=0;localStorage.setItem("selected_model",modelSelect.value);const c=getActiveChat();if(c){c.model=modelSelect.value;saveChats();}}}}
-    function loadChats(){try{const r=localStorage.getItem(STORAGE_KEY);chats=r?JSON.parse(r):[];if(!Array.isArray(chats))chats=[];}catch{chats=[];}const s=localStorage.getItem(ACTIVE_CHAT_KEY);if(s&&chats.some(c=>c.id===s))activeChatId=s;else if(chats.length>0)activeChatId=chats[0].id;else createChat(false);}
+    function hideModelLocally(id){if(!id)return;const s=getHiddenModels();s.add(id);try{localStorage.setItem(HIDDEN_MODELS_KEY,JSON.stringify([...s]));}catch{}if(modelsData.length>1){modelsData=modelsData.filter(m=>m.id!==id);if(currentModel===id||!modelsData.some(m=>m.id===currentModel)){setModel(modelsData[0].id,true);}else{renderModelPicker();}}}
+    function loadChats(){try{const r=localStorage.getItem(STORAGE_KEY);chats=r?JSON.parse(r):[];if(!Array.isArray(chats))chats=[];}catch{chats=[];}const s=localStorage.getItem(ACTIVE_CHAT_KEY);if(s&&chats.some(c=>c.id===s))activeChatId=s;else if(chats.length>0)activeChatId=chats[0].id;else createChat(false);const ac=getActiveChat(),pref=ac?.model||localStorage.getItem("selected_model");if(pref&&modelsData.some(m=>m.id===pref))currentModel=pref;renderModelPicker();}
     function saveChats(){try{const compact=chats.map(c=>({id:c.id,title:c.title,model:c.model,updatedAt:c.updatedAt,messages:c.messages.map(m=>({role:m.role,text:m.text,ts:m.ts||null,durationMs:m.durationMs??null,attKey:m.attKey||null,attachments:Array.isArray(m.attachments)?m.attachments.map(a=>({name:a.name,mimeType:a.mimeType,fileUri:a.fileUri||null})):[]}))}));localStorage.setItem(STORAGE_KEY,JSON.stringify(compact));if(activeChatId)localStorage.setItem(ACTIVE_CHAT_KEY,activeChatId);}catch{}}
     const getActiveChat=()=>chats.find(c=>c.id===activeChatId)||null;
-    function createChat(sw=true){const ee=chats.find(c=>c.messages.length===0);if(ee&&sw){activeChatId=ee.id;saveChats();renderChatList();renderMessages();closeSidebar();input.focus();return ee;}const c={id:genId(),title:"Новый чат",model:modelSelect.value||localStorage.getItem("selected_model")||"gemini-3.5-flash-lite",updatedAt:Date.now(),messages:[]};chats.unshift(c);activeChatId=c.id;saveChats();if(sw){renderChatList();renderMessages();closeSidebar();input.focus();}return c;}
-    function switchChat(id){if(!chats.some(c=>c.id===id))return;activeChatId=id;const c=getActiveChat();if(c?.model&&[...modelSelect.options].some(o=>o.value===c.model))modelSelect.value=c.model;saveChats();renderChatList();renderMessages();closeSidebar();input.focus();}
+    function createChat(sw=true){const ee=chats.find(c=>c.messages.length===0);if(ee&&sw){activeChatId=ee.id;saveChats();renderChatList();renderMessages();closeSidebar();input.focus();return ee;}const c={id:genId(),title:"Новый чат",model:currentModel||localStorage.getItem("selected_model")||"gemini-3.5-flash-lite",updatedAt:Date.now(),messages:[]};chats.unshift(c);activeChatId=c.id;saveChats();if(sw){renderChatList();renderMessages();closeSidebar();input.focus();}return c;}
+    function switchChat(id){if(!chats.some(c=>c.id===id))return;activeChatId=id;const c=getActiveChat();if(c?.model&&modelsData.some(m=>m.id===c.model)){currentModel=c.model;renderModelPicker();}saveChats();renderChatList();renderMessages();closeSidebar();input.focus();}
     function deleteChat(id){chats=chats.filter(c=>c.id!==id);if(activeChatId===id){if(chats.length>0)activeChatId=chats[0].id;else createChat(false);}saveChats();renderChatList();renderMessages();}
     function renderChatList(){chatListEl.innerHTML="";const sorted=[...chats].sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));chatCountEl.textContent=sorted.length===1?"1 чат":sorted.length>=2&&sorted.length<=4?`${sorted.length} чата`:`${sorted.length} чатов`;if(!sorted.length){chatListEl.innerHTML='<div class="chat-empty-note">Пока нет чатов</div>';return;}for(const c of sorted){const it=document.createElement("div");it.className="chat-item"+(c.id===activeChatId?" active":"");const t=document.createElement("span");t.className="chat-item-title";t.textContent=c.title||"Новый чат";const d=document.createElement("button");d.className="chat-item-del";d.type="button";d.textContent="×";d.addEventListener("click",e=>{e.stopPropagation();deleteChat(c.id);});it.append(t,d);it.addEventListener("click",()=>switchChat(c.id));chatListEl.appendChild(it);}}
-    const openSidebar=()=>{sidebar.classList.add("open");sidebarBackdrop.classList.add("open");},closeSidebar=()=>{sidebar.classList.remove("open");sidebarBackdrop.classList.remove("open");};
+    const openSidebar=()=>{closeModelMenu();closeAttachMenu();sidebar.classList.add("open");sidebarBackdrop.classList.add("open");},closeSidebar=()=>{sidebar.classList.remove("open");sidebarBackdrop.classList.remove("open");};
     menuBtn.addEventListener("click",openSidebar);closeSidebarBtn.addEventListener("click",closeSidebar);sidebarBackdrop.addEventListener("click",closeSidebar);newChatSidebarBtn.addEventListener("click",()=>createChat(true));newChatHeaderBtn.addEventListener("click",()=>createChat(true));
     const escapeHtml=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     const formatTime=ts=>{if(!ts)return"";const d=new Date(ts);return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;};
@@ -1033,8 +1191,7 @@
     messagesEl.addEventListener("click",e=>{const dl=e.target.closest("[data-dl]");if(dl){const sv=dl.closest(".diagram-card")?.querySelector("svg");if(sv)downloadSvgElement(sv,dl.dataset.dl==="png");return;}const mc=e.target.closest(".meta-copy");if(mc){const msgText=mc.dataset.raw||"";navigator.clipboard?.writeText(msgText).then(()=>{const o=mc.textContent;mc.textContent="Скопировано";setTimeout(()=>mc.textContent=o,1200);});return;}const b=e.target.closest(".copy-code");if(!b)return;const c=b.parentElement.querySelector("code");if(!c)return;navigator.clipboard?.writeText(c.textContent||"").then(()=>{const o=b.textContent;b.textContent="Скопировано";setTimeout(()=>b.textContent=o,1200);});});
     function showAuthModal(m=""){authError.textContent=m;authInput.value="";authModal.classList.remove("hidden");setTimeout(()=>authInput.focus(),50);}
     const hideAuthModal=()=>{authModal.classList.add("hidden");authError.textContent="";};
-    async function loadModels(){try{const r=await fetch("/api/models",{headers:{"x-app-password":appPassword}});if(r.status===401){showAuthModal(appPassword?"Неверный пароль":"");return false;}const d=await r.json();if(!r.ok||!Array.isArray(d.models)||!d.models.length)return true;const h=getHiddenModels(),v=d.models.filter(m=>!h.has(m.id)),list=v.length?v:d.models,ac=getActiveChat(),p=ac?.model||localStorage.getItem("selected_model");modelSelect.innerHTML="";for(const m of list){const o=document.createElement("option");o.value=m.id;o.textContent=m.name||m.id;modelSelect.appendChild(o);}if(p&&list.some(m=>m.id===p))modelSelect.value=p;else if(d.defaultModel&&list.some(m=>m.id===d.defaultModel))modelSelect.value=d.defaultModel;return true;}catch{return true;}}
-    modelSelect.addEventListener("change",()=>{localStorage.setItem("selected_model",modelSelect.value);const c=getActiveChat();if(c){c.model=modelSelect.value;saveChats();}});
+    async function loadModels(){try{const r=await fetch("/api/models",{headers:{"x-app-password":appPassword}});if(r.status===401){showAuthModal(appPassword?"Неверный пароль":"");return false;}const d=await r.json();if(!r.ok||!Array.isArray(d.models)||!d.models.length)return true;const h=getHiddenModels(),v=d.models.filter(m=>!h.has(m.id)),list=v.length?v:d.models,ac=getActiveChat(),p=ac?.model||localStorage.getItem("selected_model");modelsData=list;if(p&&list.some(m=>m.id===p))currentModel=p;else if(d.defaultModel&&list.some(m=>m.id===d.defaultModel))currentModel=d.defaultModel;else currentModel=list[0].id;renderModelPicker();return true;}catch{return true;}}
     lockBtn.addEventListener("click",()=>showAuthModal(""));
     authForm.addEventListener("submit",async e=>{e.preventDefault();appPassword=authInput.value;localStorage.setItem("app_password",appPassword);if(await loadModels())hideAuthModal();});
     const autoGrow=()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,140)+"px";};input.addEventListener("input",autoGrow);
@@ -1042,7 +1199,7 @@
     const updateSendDisabled=()=>{sendBtn.disabled=pendingAttachments.some(a=>a.status==="uploading"||a.status==="processing");};
     function renderAttachments(){attachmentsEl.innerHTML="";pendingAttachments.forEach((a,i)=>{const ch=document.createElement("span");ch.className="chip"+(a.status==="uploading"||a.status==="processing"?" uploading":a.status==="error"?" failed":"");if(a.status==="uploading"||a.status==="processing"){const sp=document.createElement("span");sp.className="chip-spinner";ch.appendChild(sp);}else if(a.mimeType?.startsWith("image/")&&a.previewUrl){const im=document.createElement("img");im.className="thumb";im.src=a.previewUrl;ch.appendChild(im);}const nm=document.createElement("span");nm.className="name";nm.textContent=a.status==="uploading"?`Загрузка: ${a.name}`:a.status==="processing"?`Обработка: ${a.name}`:a.status==="error"?`Ошибка: ${a.name}`:a.previewUrl?a.name:`${mediaIcon(a.mimeType)} ${a.name}`;const rm=document.createElement("button");rm.type="button";rm.textContent="×";rm.addEventListener("click",()=>{pendingAttachments.splice(i,1);renderAttachments();});ch.append(nm,rm);attachmentsEl.appendChild(ch);});updateSendDisabled();}
     const closeAttachMenu=()=>attachMenu.classList.add("hidden");
-    attachBtn.addEventListener("click",e=>{e.stopPropagation();attachMenu.classList.toggle("hidden");});
+    attachBtn.addEventListener("click",e=>{e.stopPropagation();closeModelMenu();attachMenu.classList.toggle("hidden");});
     document.addEventListener("click",e=>{if(!attachMenu.classList.contains("hidden")&&!attachMenu.contains(e.target)&&!attachBtn.contains(e.target))closeAttachMenu();});
     pickPhotosBtn.addEventListener("click",()=>{closeAttachMenu();photoInput.click();});
     pickVideosBtn.addEventListener("click",()=>{closeAttachMenu();videoInput.click();});
@@ -1106,7 +1263,7 @@
     function renderMessages(){messagesEl.querySelectorAll(".msg").forEach(e=>e.remove());const c=getActiveChat();if(!c||!c.messages.length){emptyStateEl?.classList.remove("hidden");return;}emptyStateEl?.classList.add("hidden");for(const m of c.messages)addBubble(m.role,m.text,m.attachments||[],{ts:m.ts,durationMs:m.durationMs});}
     function addTyping(){emptyStateEl?.classList.add("hidden");const d=document.createElement("div");d.className="msg assistant";d.innerHTML='<div class="typing-row"><div class="typing"><span></span><span></span><span></span></div><span class="thinking-timer">0с</span></div>';messagesEl.appendChild(d);messagesEl.scrollTop=messagesEl.scrollHeight;const st=performance.now(),te=d.querySelector(".thinking-timer"),iv=setInterval(()=>{if(te)te.textContent=formatDuration(performance.now()-st);},500);d._stopTimer=()=>{clearInterval(iv);return Math.round(performance.now()-st);};return d;}
     input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
-    form.addEventListener("submit",async e=>{e.preventDefault();const text=input.value.trim(),ra=pendingAttachments.filter(a=>a.status==="ready");if(!text&&!ra.length)return;if(pendingAttachments.some(a=>a.status==="uploading"||a.status==="processing"))return;let chat=getActiveChat();if(!chat)chat=createChat(false);const ak=ra.some(a=>a.data)?genId():null;if(ak)runtimeAttachments.set(ak,ra.filter(a=>a.data));input.value="";autoGrow();pendingAttachments=[];renderAttachments();const sentAt=Date.now(),um={role:"user",text,ts:sentAt,attKey:ak,attachments:ra.map(a=>({name:a.name,mimeType:a.mimeType,fileUri:a.fileUri||null}))};if(!chat.messages.length){const ts=text||ra.map(a=>a.name).join(", ")||"Новый чат";chat.title=ts.length>40?ts.slice(0,40)+"…":ts;}chat.model=modelSelect.value;chat.updatedAt=sentAt;chat.messages.push(um);saveChats();renderChatList();addBubble("user",text,um.attachments,{ts:sentAt});sendBtn.disabled=true;const te=addTyping();const apiMessages=chat.messages.map(m=>({role:m.role,text:m.text,attachments:[...(m.attachments||[]).filter(a=>a.fileUri).map(a=>({name:a.name,mimeType:a.mimeType,fileUri:a.fileUri})),...(m.attKey&&runtimeAttachments.has(m.attKey)?runtimeAttachments.get(m.attKey):[])]}));try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","x-app-password":appPassword},body:JSON.stringify({model:modelSelect.value,messages:apiMessages})});const dur=te._stopTimer?te._stopTimer():0;te.remove();if(r.status===401){chat.messages.pop();saveChats();showAuthModal("Неверный пароль");return;}const d=await r.json();if(!r.ok){if(d.hideModel&&d.model)hideModelLocally(d.model);addBubble("error",d.error||"Ошибка сервера",[],{ts:Date.now()});chat.messages.pop();saveChats();}else{const rts=Date.now();chat.messages.push({role:"assistant",text:d.reply,ts:rts,durationMs:dur});chat.updatedAt=rts;saveChats();renderChatList();addBubble("assistant",d.reply,[],{ts:rts,durationMs:dur});}}catch(err){if(te._stopTimer)te._stopTimer();te.remove();addBubble("error","Нет связи с сервером: "+err.message,[],{ts:Date.now()});chat.messages.pop();saveChats();}finally{sendBtn.disabled=false;input.focus();}});
+    form.addEventListener("submit",async e=>{e.preventDefault();const text=input.value.trim(),ra=pendingAttachments.filter(a=>a.status==="ready");if(!text&&!ra.length)return;if(pendingAttachments.some(a=>a.status==="uploading"||a.status==="processing"))return;let chat=getActiveChat();if(!chat)chat=createChat(false);const ak=ra.some(a=>a.data)?genId():null;if(ak)runtimeAttachments.set(ak,ra.filter(a=>a.data));input.value="";autoGrow();pendingAttachments=[];renderAttachments();const sentAt=Date.now(),um={role:"user",text,ts:sentAt,attKey:ak,attachments:ra.map(a=>({name:a.name,mimeType:a.mimeType,fileUri:a.fileUri||null}))};if(!chat.messages.length){const ts=text||ra.map(a=>a.name).join(", ")||"Новый чат";chat.title=ts.length>40?ts.slice(0,40)+"…":ts;}chat.model=currentModel;chat.updatedAt=sentAt;chat.messages.push(um);saveChats();renderChatList();addBubble("user",text,um.attachments,{ts:sentAt});sendBtn.disabled=true;const te=addTyping();const apiMessages=chat.messages.map(m=>({role:m.role,text:m.text,attachments:[...(m.attachments||[]).filter(a=>a.fileUri).map(a=>({name:a.name,mimeType:a.mimeType,fileUri:a.fileUri})),...(m.attKey&&runtimeAttachments.has(m.attKey)?runtimeAttachments.get(m.attKey):[])]}));try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","x-app-password":appPassword},body:JSON.stringify({model:currentModel,messages:apiMessages})});const dur=te._stopTimer?te._stopTimer():0;te.remove();if(r.status===401){chat.messages.pop();saveChats();showAuthModal("Неверный пароль");return;}const d=await r.json();if(!r.ok){if(d.hideModel&&d.model)hideModelLocally(d.model);addBubble("error",d.error||"Ошибка сервера",[],{ts:Date.now()});chat.messages.pop();saveChats();}else{const rts=Date.now();chat.messages.push({role:"assistant",text:d.reply,ts:rts,durationMs:dur});chat.updatedAt=rts;saveChats();renderChatList();addBubble("assistant",d.reply,[],{ts:rts,durationMs:dur});}}catch(err){if(te._stopTimer)te._stopTimer();te.remove();addBubble("error","Нет связи с сервером: "+err.message,[],{ts:Date.now()});chat.messages.pop();saveChats();}finally{sendBtn.disabled=false;input.focus();}});
     async function init(){loadChats();renderChatList();renderMessages();try{const r=await fetch("/health");const h=await r.json();needsPassword=Boolean(h.needsPassword);if(needsPassword){lockBtn.classList.remove("hidden");if(!appPassword){showAuthModal("");return;}}await loadModels();}catch{}}
     init();
     if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js").catch(()=>{});}
