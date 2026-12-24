@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>G-Chat</title>
-  <meta name="theme-color" content="#0d2624" />
+  <meta name="theme-color" content="#0b0d12" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -228,9 +228,8 @@
       justify-content: space-between;
       gap: 8px;
       padding: 10px 12px;
-      background: rgba(19, 23, 32, 0.85);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      border-bottom: none;
       z-index: 10;
     }
 
@@ -530,10 +529,9 @@
     /* Footer / Composer */
     footer {
       flex-shrink: 0;
-      padding: 10px 12px max(12px, env(safe-area-inset-bottom));
-      background: rgba(19, 23, 32, 0.9);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
+      padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+      background: var(--bg);
+      border-top: none;
     }
 
     .attachments {
