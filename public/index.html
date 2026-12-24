@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Gemini Chat</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" onload="window.onKatexLoaded && window.onKatexLoaded()"></script>
   <style>
     :root {
       --bg: #0b0d12;
@@ -438,6 +440,32 @@
     .msg.assistant li { margin: 3px 0; }
     .msg.assistant a { color: #60a5fa; text-decoration: none; }
     .msg.assistant a:hover { text-decoration: underline; }
+    .msg.assistant hr {
+      border: none;
+      border-top: 1px solid var(--border-strong);
+      margin: 12px 0;
+    }
+    .msg.assistant .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 6px 0;
+      margin: 6px 0;
+    }
+    .msg.assistant .math-fallback {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-style: italic;
+      color: #e2e8f0;
+    }
+    .msg.assistant .math-fallback-block {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 15px;
+      text-align: center;
+      padding: 8px 10px;
+      margin: 6px 0;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 10px;
+      overflow-x: auto;
+    }
     .msg.assistant code.inline {
       background: rgba(255, 255, 255, 0.08);
       border-radius: 5px;
@@ -1191,6 +1219,56 @@
         .replace(/"/g, "&quot;");
     }
 
+    function prettyMathFallback(expr) {
+      let s = String(expr || "").trim();
+      const subMap = { "0":"₀","1":"₁","2":"₂","3":"₃","4":"₄","5":"₅","6":"₆","7":"₇","8":"₈","9":"₉","+":"₊","-":"₋","=":"₌","n":"ₙ","i":"ᵢ","k":"ₖ","x":"ₓ" };
+      const supMap = { "0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹","+":"⁺","-":"⁻","=":"⁼","n":"ⁿ","i":"ⁱ" };
+      s = s.replace(/\\vec\{([^{}]+)\}/g, "$1\u20d7");
+      s = s.replace(/\\overline\{([^{}]+)\}/g, "$1\u0304");
+      s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "($1)/($2)");
+      s = s.replace(/\\sqrt\[([^\]]+)\]\{([^{}]+)\}/g, "$1√($2)");
+      s = s.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
+      s = s.replace(/\\text\{([^{}]*)\}/g, "$1");
+      s = s.replace(/\\mathrm\{([^{}]*)\}/g, "$1");
+      s = s.replace(/\\mathbf\{([^{}]*)\}/g, "$1");
+      const cmds = [
+        [/\\cdot/g, "·"], [/\\times/g, "×"], [/\\div/g, "÷"], [/\\pm/g, "±"], [/\\mp/g, "∓"],
+        [/\\leq?|\\leqslant/g, "≤"], [/\\geq?|\\geqslant/g, "≥"], [/\\neq?/g, "≠"], [/\\approx/g, "≈"],
+        [/\\equiv/g, "≡"], [/\\infty/g, "∞"], [/\\to|\\rightarrow/g, "→"], [/\\leftarrow/g, "←"],
+        [/\\Rightarrow/g, "⇒"], [/\\Leftrightarrow/g, "⇔"], [/\\in\b/g, "∈"], [/\\notin/g, "∉"],
+        [/\\perp/g, "⊥"], [/\\parallel/g, "∥"], [/\\angle/g, "∠"], [/\\triangle/g, "△"],
+        [/\\degree|\^\\circ/g, "°"], [/\\pi\b/g, "π"], [/\\alpha/g, "α"], [/\\beta/g, "β"],
+        [/\\gamma/g, "γ"], [/\\delta/g, "δ"], [/\\Delta/g, "Δ"], [/\\theta/g, "θ"],
+        [/\\lambda/g, "λ"], [/\\mu\b/g, "μ"], [/\\sigma/g, "σ"], [/\\phi|\\varphi/g, "φ"],
+        [/\\omega/g, "ω"], [/\\Omega/g, "Ω"], [/\\sum/g, "∑"], [/\\prod/g, "∏"],
+        [/\\int/g, "∫"], [/\\ldots|\\cdots|\\dots/g, "…"], [/\\%/g, "%"],
+        [/\\left|\\right/g, ""], [/\\[,;:! ]/g, " "], [/\\quad|\\qquad/g, "  "],
+      ];
+      for (const [re, rep] of cmds) s = s.replace(re, rep);
+      s = s.replace(/_\{([^{}]+)\}/g, (_, g) => [...g].map((c) => subMap[c] || c).join(""));
+      s = s.replace(/_([0-9nikx])/g, (_, c) => subMap[c] || "_" + c);
+      s = s.replace(/\^\{([^{}]+)\}/g, (_, g) => [...g].map((c) => supMap[c] || c).join(""));
+      s = s.replace(/\^([0-9ni])/g, (_, c) => supMap[c] || "^" + c);
+      s = s.replace(/\{([^{}]+)\}/g, "$1");
+      return escapeHtml(s);
+    }
+
+    function renderMathExpr(expr, displayMode) {
+      if (window.katex && typeof window.katex.renderToString === "function") {
+        try {
+          return window.katex.renderToString(expr, { displayMode, throwOnError: false });
+        } catch {}
+      }
+      const clean = prettyMathFallback(expr);
+      return displayMode
+        ? `<div class="math-fallback-block">${clean}</div>`
+        : `<span class="math-fallback">${clean}</span>`;
+    }
+
+    window.onKatexLoaded = () => {
+      if (typeof renderMessages === "function") renderMessages();
+    };
+
     function renderMarkdown(raw) {
       const codeBlocks = [];
       let text = String(raw || "").replace(/```([\w-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
@@ -1199,47 +1277,97 @@
         return `\u0000CODE${idx}\u0000`;
       });
 
+      const inlineCodes = [];
+      text = text.replace(/`([^`\n]+)`/g, (_, code) => {
+        const idx = inlineCodes.length;
+        inlineCodes.push(`<code class="inline">${escapeHtml(code)}</code>`);
+        return `\u0000ICODE${idx}\u0000`;
+      });
+
+      const mathBlocks = [];
+      // Display math: $$...$$ and \[...\]
+      text = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push({ expr, display: true });
+        return `\n\u0000MATH${idx}\u0000\n`;
+      });
+      text = text.replace(/\\\[([\s\S]+?)\\\]/g, (_, expr) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push({ expr, display: true });
+        return `\n\u0000MATH${idx}\u0000\n`;
+      });
+      // Inline math: \(...\) and $...$
+      text = text.replace(/\\\(([\s\S]+?)\\\)/g, (_, expr) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push({ expr, display: false });
+        return `\u0000MATH${idx}\u0000`;
+      });
+      text = text.replace(/(?<!\\)\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g, (_, expr) => {
+        const idx = mathBlocks.length;
+        mathBlocks.push({ expr, display: false });
+        return `\u0000MATH${idx}\u0000`;
+      });
+
       text = escapeHtml(text);
-      text = text.replace(/`([^`\n]+)`/g, '<code class="inline">$1</code>');
       text = text.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
       text = text.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
       text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 
       const lines = text.split("\n");
       const out = [];
-      let inList = false;
+      let listType = null;
 
       for (const line of lines) {
-        const listMatch = line.match(/^\s*[-*]\s+(.+)/);
+        const trimmed = line.trim();
+        const ulMatch = line.match(/^\s*[-*]\s+(.+)/);
+        const olMatch = line.match(/^\s*\d+\.\s+(.+)/);
         const hMatch = line.match(/^(#{1,3})\s+(.+)/);
+        const hrMatch = /^(-{3,}|\*{3,}|_{3,})$/.test(trimmed);
 
-        if (listMatch) {
-          if (!inList) {
+        if (ulMatch) {
+          if (listType !== "ul") {
+            if (listType) out.push(`</${listType}>`);
             out.push("<ul>");
-            inList = true;
+            listType = "ul";
           }
-          out.push(`<li>${listMatch[1]}</li>`);
+          out.push(`<li>${ulMatch[1]}</li>`);
           continue;
         }
-        if (inList) {
-          out.push("</ul>");
-          inList = false;
+        if (olMatch) {
+          if (listType !== "ol") {
+            if (listType) out.push(`</${listType}>`);
+            out.push("<ol>");
+            listType = "ol";
+          }
+          out.push(`<li>${olMatch[1]}</li>`);
+          continue;
+        }
+        if (listType) {
+          out.push(`</${listType}>`);
+          listType = null;
         }
 
-        if (hMatch) {
+        if (hrMatch) {
+          out.push("<hr>");
+        } else if (hMatch) {
           const level = hMatch[1].length;
           out.push(`<h${level}>${hMatch[2]}</h${level}>`);
-        } else if (line.trim() === "") {
+        } else if (trimmed === "") {
           continue;
-        } else if (/^\u0000CODE\d+\u0000$/.test(line.trim())) {
-          out.push(line.trim());
+        } else if (/^\u0000CODE\d+\u0000$/.test(trimmed) || /^\u0000MATH\d+\u0000$/.test(trimmed)) {
+          out.push(trimmed);
         } else {
           out.push(`<p>${line}</p>`);
         }
       }
-      if (inList) out.push("</ul>");
+      if (listType) out.push(`</${listType}>`);
 
       let html = out.join("");
+      html = html.replace(/\u0000MATH(\d+)\u0000/g, (_, idx) => {
+        const m = mathBlocks[Number(idx)];
+        return renderMathExpr(m.expr, m.display);
+      });
+      html = html.replace(/\u0000ICODE(\d+)\u0000/g, (_, idx) => inlineCodes[Number(idx)]);
       html = html.replace(/\u0000CODE(\d+)\u0000/g, (_, idx) => {
         return `<pre><button class="copy-code" type="button" data-code-idx="${idx}">Копировать</button><code>${codeBlocks[Number(idx)]}</code></pre>`;
       });
