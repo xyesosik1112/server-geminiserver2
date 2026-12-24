@@ -1570,11 +1570,6 @@
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const text = input.value.trim();
-      if (!text && pendingAttachments.length === 0) return;
-
-      let chat = getActiveChat();
-      if (!chat) chat = createChat(false);
-
       const readyAtts = pendingAttachments.filter((a) => a.status === "ready");
       if (!text && readyAtts.length === 0) return;
       if (pendingAttachments.some((a) => a.status === "uploading" || a.status === "processing")) return;
