@@ -223,7 +223,8 @@
 
     /* Main app column */
     .app {
-      flex: 1;
+      flex: 1 1 100%;
+      width: 100%;
       display: flex;
       flex-direction: column;
       min-width: 0;
@@ -232,6 +233,8 @@
       background: var(--bg);
       position: relative;
     }
+
+    body > [id^="dmmd-"] { display: none !important; position: fixed !important; left: -9999px !important; }
 
     .snow-layer {
       position: absolute;
@@ -1273,9 +1276,10 @@
     function renderMathExpr(expr,displayMode){if(window.katex&&typeof window.katex.renderToString==="function"){try{return window.katex.renderToString(expr,{displayMode,throwOnError:false});}catch{}}const c=prettyMathFallback(expr);return displayMode?`<div class="math-fallback-block">${c}</div>`:`<span class="math-fallback">${c}</span>`;}
     window.onKatexLoaded=()=>{if(typeof renderMessages==="function")renderMessages();};
     let mermaidSeq=0,mermaidReady=false;
-    window.onMermaidLoaded=()=>{try{window.mermaid.initialize({startOnLoad:false,theme:"dark",securityLevel:"strict",themeVariables:{darkMode:true,background:"#0b0f17",primaryColor:"#143531",primaryBorderColor:"#10b981",primaryTextColor:"#eef1f7",lineColor:"#6ee7b7",secondaryColor:"#1a202c",tertiaryColor:"#131720"}});mermaidReady=true;renderMermaidBlocks();}catch{}};
+    window.onMermaidLoaded=()=>{try{window.mermaid.initialize({startOnLoad:false,suppressErrorRendering:true,theme:"dark",securityLevel:"strict",themeVariables:{darkMode:true,background:"#0b0f17",primaryColor:"#143531",primaryBorderColor:"#10b981",primaryTextColor:"#eef1f7",lineColor:"#6ee7b7",secondaryColor:"#1a202c",tertiaryColor:"#131720"}});mermaidReady=true;renderMermaidBlocks();}catch{}};
     function sanitizeSvg(rawSvg){let s=String(rawSvg||"").trim();const i=s.search(/<svg[\s>]/i);if(i===-1)return null;s=s.slice(i);const e=s.toLowerCase().lastIndexOf("</svg>");if(e===-1)return null;return s.slice(0,e+6).replace(/<script[\s\S]*?<\/script>/gi,"").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi,"").replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,"").replace(/javascript:/gi,"");}
-    function renderMermaidBlocks(){if(!mermaidReady||!window.mermaid)return;document.querySelectorAll(".mermaid-pending").forEach(async el=>{el.classList.remove("mermaid-pending");const code=el.dataset.code||"";try{const {svg}=await window.mermaid.render("mmd-"+(++mermaidSeq),code);const cv=el.querySelector(".diagram-canvas");if(cv)cv.innerHTML=svg;}catch{const cv=el.querySelector(".diagram-canvas");if(cv)cv.innerHTML=`<pre style="margin:0;width:100%"><code>${escapeHtml(code)}</code></pre>`;}});}
+    function cleanupMermaidGarbage(id){document.getElementById("d"+id)?.remove();document.querySelectorAll('body > [id^="dmmd-"]').forEach(el=>el.remove());}
+    function renderMermaidBlocks(){if(!mermaidReady||!window.mermaid)return;document.querySelectorAll(".mermaid-pending").forEach(async el=>{el.classList.remove("mermaid-pending");const code=el.dataset.code||"",id="mmd-"+(++mermaidSeq),cv=el.querySelector(".diagram-canvas");try{if(typeof window.mermaid.parse==="function")await window.mermaid.parse(code,{suppressErrors:false});const sandbox=document.createElement("div");sandbox.style.cssText="position:fixed;left:-9999px;top:-9999px;width:800px;visibility:hidden;pointer-events:none;";document.body.appendChild(sandbox);let svg="";try{const res=await window.mermaid.render(id,code,sandbox);svg=res?.svg||"";}finally{sandbox.remove();cleanupMermaidGarbage(id);}if(!svg||/Syntax error in text|aria-roledescription="error"/i.test(svg))throw new Error("Invalid mermaid");if(cv)cv.innerHTML=svg;}catch{cleanupMermaidGarbage(id);if(cv)cv.innerHTML=`<div style="width:100%"><div style="font-size:12px;color:#fca5a5;margin-bottom:6px;">Не удалось отрисовать блок-схему (ошибка в синтаксисе ответа). Код схемы:</div><pre style="margin:0;width:100%"><code>${escapeHtml(code)}</code></pre></div>`;}});}
     function downloadSvgElement(svgEl,asPng){if(!svgEl)return;const clone=svgEl.cloneNode(true);if(!clone.getAttribute("xmlns"))clone.setAttribute("xmlns","http://www.w3.org/2000/svg");const svgStr=new XMLSerializer().serializeToString(clone);const blob=new Blob([svgStr],{type:"image/svg+xml;charset=utf-8"});const url=URL.createObjectURL(blob);if(!asPng){const a=document.createElement("a");a.href=url;a.download="schema.svg";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}const vb=clone.viewBox?.baseVal,r=svgEl.getBoundingClientRect(),w=Math.max(320,Math.round((vb&&vb.width)||r.width||800))*2,h=Math.max(240,Math.round((vb&&vb.height)||r.height||600))*2;const img=new Image();img.onload=()=>{const cv=document.createElement("canvas");cv.width=w;cv.height=h;const ctx=cv.getContext("2d");ctx.fillStyle="#0b0f17";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);cv.toBlob(pb=>{if(!pb)return;const pu=URL.createObjectURL(pb);const a=document.createElement("a");a.href=pu;a.download="schema.png";a.click();setTimeout(()=>URL.revokeObjectURL(pu),1000);},"image/png");};img.src=url;}
     function renderMarkdown(raw){
       const cb=[],ic=[],mb=[];
