@@ -1932,9 +1932,9 @@
     }
 
     function formatDuration(ms) {
-      if (!ms || ms < 0) return "";
-      if (ms < 60000) return `${(ms / 1000).toFixed(1)}с`;
-      const s = Math.round(ms / 1000);
+      if (ms == null || ms < 0) return "";
+      const s = Math.floor(ms / 1000);
+      if (s < 60) return `${s}с`;
       const m = Math.floor(s / 60);
       const rem = String(s % 60).padStart(2, "0");
       return `${m}м ${rem}с`;
@@ -1991,14 +1991,14 @@
       emptyStateEl?.classList.add("hidden");
       const div = document.createElement("div");
       div.className = "msg assistant";
-      div.innerHTML = '<div class="typing-row"><div class="typing"><span></span><span></span><span></span></div><span class="thinking-timer">0.0с</span></div>';
+      div.innerHTML = '<div class="typing-row"><div class="typing"><span></span><span></span><span></span></div><span class="thinking-timer">0с</span></div>';
       messagesEl.appendChild(div);
       messagesEl.scrollTop = messagesEl.scrollHeight;
       const start = performance.now();
       const timerEl = div.querySelector(".thinking-timer");
       const iv = setInterval(() => {
         if (timerEl) timerEl.textContent = formatDuration(performance.now() - start);
-      }, 100);
+      }, 500);
       div._stopTimer = () => {
         clearInterval(iv);
         return Math.round(performance.now() - start);
