@@ -6,6 +6,7 @@ const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 const APP_PASSWORD = process.env.APP_PASSWORD || "";
 const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const MAX_UPLOAD_BYTES = 200 * 1024 * 1024; // 200 MB
 
 const INDEX_HTML = fs.readFileSync(path.join(__dirname, "public", "index.html"), "utf8");
 
@@ -33,6 +34,15 @@ function checkAuth(req) {
   if (!APP_PASSWORD) return true;
   const provided = req.headers["x-app-password"] || "";
   return provided === APP_PASSWORD;
+}
+
+function safeDecode(val, fallback) {
+  if (!val) return fallback;
+  try {
+    return decodeURIComponent(String(val));
+  } catch {
+    return String(val);
+  }
 }
 
 const server = http.createServer(async (req, res) => {
@@ -88,7 +98,6 @@ const server = http.createServer(async (req, res) => {
           description: m.description || "",
         }))
         .sort((a, b) => {
-          // Put DEFAULT_MODEL first, then newer Gemini versions (4, 3.8, 3.6, 3.5...)
           if (a.id === DEFAULT_MODEL) return -1;
           if (b.id === DEFAULT_MODEL) return 1;
           return b.id.localeCompare(a.id, undefined, { numeric: true });
@@ -97,6 +106,125 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { models, defaultModel: DEFAULT_MODEL });
     } catch (err) {
       return sendJson(res, 502, { error: `Не удалось получить список моделей: ${err.message}` });
+    }
+  }
+
+  // Stream raw file bytes directly to Gemini Files API (resumable upload)
+  if (req.method === "POST" && url.pathname === "/api/upload") {
+    if (!GEMINI_API_KEY) {
+      return sendJson(res, 500, { error: "Не задан GEMINI_API_KEY на сервере." });
+    }
+    if (!checkAuth(req)) {
+      return sendJson(res, 401, { error: "Неверный пароль доступа." });
+    }
+
+    const displayName = safeDecode(req.headers["x-file-name"], "upload").slice(0, 120);
+    const mimeType = safeDecode(req.headers["x-mime-type"], "application/octet-stream");
+    const contentLength = Number(req.headers["content-length"] || 0);
+
+    if (!contentLength || Number.isNaN(contentLength)) {
+      return sendJson(res, 400, { error: "Не удалось определить размер файла." });
+    }
+    if (contentLength > MAX_UPLOAD_BYTES) {
+      return sendJson(res, 413, { error: "Файл слишком большой (лимит 200 МБ)." });
+    }
+
+    try {
+      // 1. Start resumable upload session
+      const startRes = await fetch(
+        "https://generativelanguage.googleapis.com/upload/v1beta/files",
+        {
+          method: "POST",
+          headers: {
+            "x-goog-api-key": GEMINI_API_KEY,
+            "X-Goog-Upload-Protocol": "resumable",
+            "X-Goog-Upload-Command": "start",
+            "X-Goog-Upload-Header-Content-Length": String(contentLength),
+            "X-Goog-Upload-Header-Content-Type": mimeType,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ file: { display_name: displayName } }),
+        }
+      );
+
+      if (!startRes.ok) {
+        const errText = await startRes.text();
+        return sendJson(res, startRes.status, {
+          error: `Не удалось начать загрузку в Google: ${errText.slice(0, 300)}`,
+        });
+      }
+
+      const uploadUrl = startRes.headers.get("x-goog-upload-url");
+      if (!uploadUrl) {
+        return sendJson(res, 502, { error: "Google не вернул upload URL." });
+      }
+
+      // 2. Stream incoming request body straight to Google without buffering in RAM
+      const uploadRes = await fetch(uploadUrl, {
+        method: "POST",
+        headers: {
+          "Content-Length": String(contentLength),
+          "X-Goog-Upload-Offset": "0",
+          "X-Goog-Upload-Command": "upload, finalize",
+        },
+        body: req,
+        duplex: "half",
+      });
+
+      const info = await uploadRes.json().catch(() => ({}));
+      if (!uploadRes.ok) {
+        return sendJson(res, uploadRes.status, {
+          error: info?.error?.message || `Ошибка загрузки файла (${uploadRes.status})`,
+        });
+      }
+
+      const file = info.file || info;
+      return sendJson(res, 200, {
+        name: file.name,
+        uri: file.uri,
+        mimeType: file.mimeType || mimeType,
+        state: file.state || "ACTIVE",
+        displayName: file.displayName || displayName,
+      });
+    } catch (err) {
+      return sendJson(res, 502, { error: `Ошибка при загрузке файла: ${err.message}` });
+    }
+  }
+
+  // Poll processing status of uploaded video/audio file in Gemini Files API
+  if (req.method === "GET" && url.pathname === "/api/file-status") {
+    if (!GEMINI_API_KEY) {
+      return sendJson(res, 500, { error: "Не задан GEMINI_API_KEY на сервере." });
+    }
+    if (!checkAuth(req)) {
+      return sendJson(res, 401, { error: "Неверный пароль доступа." });
+    }
+
+    const name = url.searchParams.get("name") || "";
+    if (!/^files\/[a-zA-Z0-9_-]+$/.test(name)) {
+      return sendJson(res, 400, { error: "Некорректное имя файла." });
+    }
+
+    try {
+      const apiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/${name}`,
+        { headers: { "x-goog-api-key": GEMINI_API_KEY } }
+      );
+      const data = await apiRes.json();
+      if (!apiRes.ok) {
+        return sendJson(res, apiRes.status, {
+          error: data?.error?.message || `Ошибка проверки файла (${apiRes.status})`,
+        });
+      }
+      return sendJson(res, 200, {
+        name: data.name,
+        uri: data.uri,
+        mimeType: data.mimeType,
+        state: data.state || "ACTIVE",
+        error: data.error || null,
+      });
+    } catch (err) {
+      return sendJson(res, 502, { error: `Ошибка проверки статуса: ${err.message}` });
     }
   }
 
@@ -133,7 +261,15 @@ const server = http.createServer(async (req, res) => {
       }
       if (Array.isArray(m.attachments)) {
         for (const att of m.attachments) {
-          if (att && att.data && att.mimeType) {
+          if (!att) continue;
+          if (att.fileUri && att.mimeType) {
+            parts.push({
+              fileData: {
+                mimeType: String(att.mimeType),
+                fileUri: String(att.fileUri),
+              },
+            });
+          } else if (att.data && att.mimeType) {
             parts.push({
               inlineData: {
                 mimeType: String(att.mimeType),
