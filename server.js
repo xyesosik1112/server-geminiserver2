@@ -160,7 +160,12 @@ const server = http.createServer(async (req, res) => {
 
       const data = await apiRes.json();
       if (!apiRes.ok) {
-        const msg = data?.error?.message || `Ошибка Gemini API (${apiRes.status})`;
+        let msg = data?.error?.message || `Ошибка Gemini API (${apiRes.status})`;
+        if (apiRes.status === 429 && /limit:\s*0\b/i.test(msg)) {
+          msg = `Модель ${model} недоступна на бесплатном тарифе (квота 0). Выбери другую модель в меню сверху (например, Gemini 3.5 Flash-Lite).`;
+        } else if (apiRes.status === 429) {
+          msg = `Превышен лимит запросов для ${model}. Подожди немного или выбери другую модель.`;
+        }
         return sendJson(res, apiRes.status, { error: msg });
       }
 
