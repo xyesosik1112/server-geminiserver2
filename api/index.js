@@ -4,8 +4,12 @@ const DEFAULT_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const quotaZeroModels = new Set(["gemini-4-neon", "gemini-2.5-flash"]);
 
-const EXCLUDED_MODEL_RE =
-  /(embedding|imagen|veo|tts|audio|live|aqa|robotics|computer-use|omni|image|genie|decision|customtools|banana|whisper|translate|lyria)/i;
+const CURATED_SLOTS = [
+  { key: "helium", re: /^gemini-4-helium/i, fallbackId: "gemini-4-helium", label: "🧠 Умная · Helium 4", description: "Для сложных задач и глубокого разбора" },
+  { key: "hydrogen", re: /^gemini-4-hydrogen/i, fallbackId: "gemini-4-hydrogen", label: "⚖️ Оптимальная · Hydrogen 4", description: "Баланс ума и скорости на каждый день" },
+  { key: "flash38", re: /^gemini-3\.8-flash/i, fallbackId: "gemini-3.8-flash", label: "⚡ Быстрая · Flash 3.8", description: "Шустрые ответы и разбор фото" },
+  { key: "flashlite", re: /^gemini-3\.5-flash-lite/i, fallbackId: "gemini-3.5-flash-lite", label: "🚀 Лёгкая · Flash-Lite", description: "Максимально быстрая, для простых вопросов" },
+];
 
 function sendJson(res, status, data) {
   res.statusCode = status;
@@ -80,28 +84,29 @@ module.exports = async (req, res) => {
       }
 
       const rawModels = Array.isArray(data.models) ? data.models : [];
-      const models = rawModels
+      const availableIds = rawModels
         .filter((m) => {
           const id = String(m.name || "").replace(/^models\//, "");
           const methods = Array.isArray(m.supportedGenerationMethods)
             ? m.supportedGenerationMethods
             : [];
-          if (!methods.includes("generateContent")) return false;
-          if (!id.startsWith("gemini-")) return false;
-          if (EXCLUDED_MODEL_RE.test(id)) return false;
-          if (quotaZeroModels.has(id)) return false;
-          return true;
+          return methods.includes("generateContent") && id.startsWith("gemini-");
         })
-        .map((m) => ({
-          id: String(m.name || "").replace(/^models\//, ""),
-          name: m.displayName || String(m.name || "").replace(/^models\//, ""),
-          description: m.description || "",
-        }))
-        .sort((a, b) => {
-          if (a.id === DEFAULT_MODEL) return -1;
-          if (b.id === DEFAULT_MODEL) return 1;
-          return b.id.localeCompare(a.id, undefined, { numeric: true });
+        .map((m) => String(m.name || "").replace(/^models\//, ""));
+
+      const models = [];
+      for (const slot of CURATED_SLOTS) {
+        const matchedId = availableIds.find(
+          (id) => slot.re.test(id) && !/(image|tts|audio|live|omni|embed)/i.test(id)
+        );
+        const finalId = matchedId || slot.fallbackId;
+        if (quotaZeroModels.has(finalId)) continue;
+        models.push({
+          id: finalId,
+          name: slot.label,
+          description: slot.description,
         });
+      }
 
       return sendJson(res, 200, { models, defaultModel: DEFAULT_MODEL });
     } catch (err) {
