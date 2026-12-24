@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Chat</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #161a23;
+      --border: #262c3a;
+      --text: #e6eaf2;
+      --muted: #8b95a7;
+      --user: #2563eb;
+      --bot: #1e2432;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      font-size: 16px;
+      margin: 0;
+      font-weight: 600;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    input, select, button, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    button {
+      cursor: pointer;
+      background: var(--panel);
+    }
+    button.primary {
+      background: var(--user);
+      border-color: var(--user);
+      font-weight: 500;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .msg {
+      padding: 10px 14px;
+      border-radius: 12px;
+      max-width: 85%;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user);
+    }
+    .msg.assistant {
+      align-self: flex-start;
+      background: var(--bot);
+      border: 1px solid var(--border);
+    }
+    .msg.error {
+      align-self: flex-start;
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+    }
+    footer {
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .composer {
+      display: flex;
+      gap: 8px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 160px;
+    }
+    .hint {
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Gemini Chat</h1>
+    <div class="controls">
+      <input id="model" type="text" value="gemini-2.5-flash" title="ID модели" style="width: 170px;" />
+      <input id="password" type="password" placeholder="Пароль (если задан)" style="width: 150px;" />
+      <button id="clearBtn" type="button">Очистить</button>
+    </div>
+  </header>
+
+  <main id="messages"></main>
+
+  <footer>
+    <form class="composer" id="form">
+      <textarea id="input" rows="1" placeholder="Напиши сообщение... (Enter — отправить, Shift+Enter — перенос)"></textarea>
+      <button id="sendBtn" class="primary" type="submit">Отправить</button>
+    </form>
+    <div class="hint" id="status">Готово к работе</div>
+  </footer>
+
+  <script>
+    const messagesEl = document.getElementById("messages");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const modelInput = document.getElementById("model");
+    const passInput = document.getElementById("password");
+    const statusEl = document.getElementById("status");
+
+    passInput.value = localStorage.getItem("app_password") || "";
+    passInput.addEventListener("input", () => {
+      localStorage.setItem("app_password", passInput.value);
+    });
+
+    let history = [];
+
+    function addBubble(role, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return div;
+    }
+
+    clearBtn.addEventListener("click", () => {
+      history = [];
+      messagesEl.innerHTML = "";
+      statusEl.textContent = "История очищена";
+    });
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      input.value = "";
+      history.push({ role: "user", text });
+      addBubble("user", text);
+
+      sendBtn.disabled = true;
+      statusEl.textContent = "Думает...";
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-app-password": passInput.value,
+          },
+          body: JSON.stringify({
+            model: modelInput.value.trim(),
+            messages: history,
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          addBubble("error", data.error || "Ошибка сервера");
+          history.pop();
+          statusEl.textContent = "Ошибка";
+        } else {
+          history.push({ role: "assistant", text: data.reply });
+          addBubble("assistant", data.reply);
+          statusEl.textContent = `Ответ от ${data.model}`;
+        }
+      } catch (err) {
+        addBubble("error", "Не удалось связаться с сервером: " + err.message);
+        history.pop();
+        statusEl.textContent = "Нет связи";
+      } finally {
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    });
+  </script>
+</body>
+</html>
