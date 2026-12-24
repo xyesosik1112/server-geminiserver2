@@ -935,6 +935,39 @@
   <script>
     const STORAGE_KEY = "gemini_chats_v1";
     const ACTIVE_CHAT_KEY = "gemini_active_chat_id";
+    const HIDDEN_MODELS_KEY = "gemini_hidden_models_v1";
+
+    function getHiddenModels() {
+      try {
+        const raw = localStorage.getItem(HIDDEN_MODELS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    function hideModelLocally(modelId) {
+      if (!modelId) return;
+      const set = getHiddenModels();
+      set.add(modelId);
+      try {
+        localStorage.setItem(HIDDEN_MODELS_KEY, JSON.stringify([...set]));
+      } catch {}
+      const opt = [...modelSelect.options].find((o) => o.value === modelId);
+      if (opt && modelSelect.options.length > 1) {
+        opt.remove();
+        if (modelSelect.value === modelId || !modelSelect.value) {
+          modelSelect.selectedIndex = 0;
+          localStorage.setItem("selected_model", modelSelect.value);
+          const chat = getActiveChat();
+          if (chat) {
+            chat.model = modelSelect.value;
+            saveChats();
+          }
+        }
+      }
+    }
 
     const sidebar = document.getElementById("sidebar");
     const sidebarBackdrop = document.getElementById("sidebarBackdrop");
@@ -1252,19 +1285,23 @@
           return true;
         }
 
+        const hidden = getHiddenModels();
+        const visibleModels = data.models.filter((m) => !hidden.has(m.id));
+        const list = visibleModels.length > 0 ? visibleModels : data.models;
+
         const activeChat = getActiveChat();
         const preferred = activeChat?.model || localStorage.getItem("selected_model");
         modelSelect.innerHTML = "";
-        for (const m of data.models) {
+        for (const m of list) {
           const opt = document.createElement("option");
           opt.value = m.id;
           opt.textContent = m.name || m.id;
           modelSelect.appendChild(opt);
         }
 
-        if (preferred && data.models.some((m) => m.id === preferred)) {
+        if (preferred && list.some((m) => m.id === preferred)) {
           modelSelect.value = preferred;
-        } else if (data.defaultModel && data.models.some((m) => m.id === data.defaultModel)) {
+        } else if (data.defaultModel && list.some((m) => m.id === data.defaultModel)) {
           modelSelect.value = data.defaultModel;
         }
         return true;
@@ -1647,6 +1684,9 @@
 
         const data = await res.json();
         if (!res.ok) {
+          if (data.hideModel && data.model) {
+            hideModelLocally(data.model);
+          }
           addBubble("error", data.error || "Ошибка сервера");
           chat.messages.pop();
           saveChats();
