@@ -224,7 +224,20 @@
       height: 100dvh;
       background: var(--bg);
       position: relative;
+      overflow: hidden;
     }
+
+    .snow-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+    .snow-canvas.active { opacity: 1; }
 
     @media (min-width: 860px) {
       .sidebar { position: static; transform: none; flex-shrink: 0; }
@@ -233,6 +246,7 @@
 
     /* Seamless header */
     header {
+      position: relative;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -240,7 +254,7 @@
       gap: 8px;
       padding: max(10px, env(safe-area-inset-top)) 12px 8px;
       background: var(--bg);
-      z-index: 10;
+      z-index: 20;
     }
 
     .header-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -425,6 +439,8 @@
 
     /* Messages area */
     main#messages {
+      position: relative;
+      z-index: 2;
       flex: 1;
       overflow-y: auto;
       padding: 12px 14px 20px;
@@ -746,6 +762,8 @@
 
     /* Seamless floating pill composer */
     footer {
+      position: relative;
+      z-index: 10;
       flex-shrink: 0;
       padding: 6px 12px max(12px, env(safe-area-inset-bottom));
       background: var(--bg);
@@ -978,6 +996,7 @@
   </aside>
 
   <div class="app">
+    <canvas class="snow-canvas" id="snowCanvas" aria-hidden="true"></canvas>
     <header>
       <div class="header-left">
         <button id="menuBtn" class="icon-btn" type="button" title="Чаты">
@@ -1150,6 +1169,69 @@
     const runtimeAttachments=new Map();
     const genId=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
 
+    const snowCanvas=document.getElementById("snowCanvas");
+    const snowReduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let snowCtx=snowCanvas?snowCanvas.getContext("2d"):null,snowFlakes=[],snowRaf=null,snowStopTimer=null,snowWanted=false,snowW=0,snowH=0;
+    function resizeSnow(){
+      if(!snowCanvas||!snowCtx)return;
+      const dpr=Math.min(window.devicePixelRatio||1,2);
+      snowW=snowCanvas.clientWidth||window.innerWidth;
+      snowH=snowCanvas.clientHeight||window.innerHeight;
+      snowCanvas.width=Math.max(1,Math.floor(snowW*dpr));
+      snowCanvas.height=Math.max(1,Math.floor(snowH*dpr));
+      snowCtx.setTransform(dpr,0,0,dpr,0,0);
+      const count=snowW<520?34:54;
+      snowFlakes=Array.from({length:count},()=>({
+        x:Math.random()*snowW,
+        y:Math.random()*snowH,
+        r:1+Math.random()*2.3,
+        vy:0.35+Math.random()*0.9,
+        vx:(Math.random()-0.5)*0.28,
+        drift:Math.random()*Math.PI*2,
+        driftSpd:0.008+Math.random()*0.015,
+        alpha:0.22+Math.random()*0.52,
+        tint:Math.random()<0.25?"207,250,254":"240,249,255"
+      }));
+    }
+    function snowTick(){
+      if(!snowWanted||document.hidden||!snowCtx){snowRaf=null;return;}
+      snowCtx.clearRect(0,0,snowW,snowH);
+      for(const f of snowFlakes){
+        f.drift+=f.driftSpd;
+        f.x+=f.vx+Math.sin(f.drift)*0.32;
+        f.y+=f.vy;
+        if(f.y>snowH+6){f.y=-6;f.x=Math.random()*snowW;}
+        if(f.x>snowW+6)f.x=-6;
+        else if(f.x<-6)f.x=snowW+6;
+        snowCtx.beginPath();
+        snowCtx.arc(f.x,f.y,f.r,0,Math.PI*2);
+        snowCtx.fillStyle=`rgba(${f.tint},${f.alpha.toFixed(2)})`;
+        snowCtx.fill();
+      }
+      snowRaf=requestAnimationFrame(snowTick);
+    }
+    function setSnow(on){
+      if(!snowCanvas||!snowCtx||snowReduced)return;
+      snowWanted=Boolean(on);
+      if(snowWanted){
+        clearTimeout(snowStopTimer);
+        if(!snowFlakes.length)resizeSnow();
+        snowCanvas.classList.add("active");
+        if(!snowRaf&&!document.hidden)snowRaf=requestAnimationFrame(snowTick);
+      }else{
+        snowCanvas.classList.remove("active");
+        clearTimeout(snowStopTimer);
+        snowStopTimer=setTimeout(()=>{
+          if(!snowWanted){
+            if(snowRaf){cancelAnimationFrame(snowRaf);snowRaf=null;}
+            snowCtx.clearRect(0,0,snowW,snowH);
+          }
+        },480);
+      }
+    }
+    window.addEventListener("resize",()=>{if(snowWanted)resizeSnow();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&snowWanted&&!snowRaf)snowRaf=requestAnimationFrame(snowTick);});
+
     document.querySelectorAll(".quick-btn").forEach(b=>b.addEventListener("click",()=>{input.value=b.dataset.prompt||"";autoGrow();input.focus();}));
 
     function getHiddenModels(){try{const a=JSON.parse(localStorage.getItem(HIDDEN_MODELS_KEY)||"[]");return new Set(Array.isArray(a)?a:[]);}catch{return new Set();}}
@@ -1212,6 +1294,7 @@
     [photoInput,videoInput,audioInput,cameraInput,fileInput].forEach(el=>el.addEventListener("change",()=>handleSelectedFiles(el)));
     function addBubble(role,text,atts=[],meta={}){
       emptyStateEl?.classList.add("hidden");
+      setSnow(false);
       const d=document.createElement("div");
       d.className=`msg ${role}`;
       if(atts.length){
@@ -1260,8 +1343,8 @@
       messagesEl.scrollTop=messagesEl.scrollHeight;
       return d;
     }
-    function renderMessages(){messagesEl.querySelectorAll(".msg").forEach(e=>e.remove());const c=getActiveChat();if(!c||!c.messages.length){emptyStateEl?.classList.remove("hidden");return;}emptyStateEl?.classList.add("hidden");for(const m of c.messages)addBubble(m.role,m.text,m.attachments||[],{ts:m.ts,durationMs:m.durationMs});}
-    function addTyping(){emptyStateEl?.classList.add("hidden");const d=document.createElement("div");d.className="msg assistant";d.innerHTML='<div class="typing-row"><div class="typing"><span></span><span></span><span></span></div><span class="thinking-timer">0с</span></div>';messagesEl.appendChild(d);messagesEl.scrollTop=messagesEl.scrollHeight;const st=performance.now(),te=d.querySelector(".thinking-timer"),iv=setInterval(()=>{if(te)te.textContent=formatDuration(performance.now()-st);},500);d._stopTimer=()=>{clearInterval(iv);return Math.round(performance.now()-st);};return d;}
+    function renderMessages(){messagesEl.querySelectorAll(".msg").forEach(e=>e.remove());const c=getActiveChat();if(!c||!c.messages.length){emptyStateEl?.classList.remove("hidden");setSnow(true);return;}emptyStateEl?.classList.add("hidden");setSnow(false);for(const m of c.messages)addBubble(m.role,m.text,m.attachments||[],{ts:m.ts,durationMs:m.durationMs});}
+    function addTyping(){emptyStateEl?.classList.add("hidden");setSnow(false);const d=document.createElement("div");d.className="msg assistant";d.innerHTML='<div class="typing-row"><div class="typing"><span></span><span></span><span></span></div><span class="thinking-timer">0с</span></div>';messagesEl.appendChild(d);messagesEl.scrollTop=messagesEl.scrollHeight;const st=performance.now(),te=d.querySelector(".thinking-timer"),iv=setInterval(()=>{if(te)te.textContent=formatDuration(performance.now()-st);},500);d._stopTimer=()=>{clearInterval(iv);return Math.round(performance.now()-st);};return d;}
     input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
     form.addEventListener("submit",async e=>{e.preventDefault();const text=input.value.trim(),ra=pendingAttachments.filter(a=>a.status==="ready");if(!text&&!ra.length)return;if(pendingAttachments.some(a=>a.status==="uploading"||a.status==="processing"))return;let chat=getActiveChat();if(!chat)chat=createChat(false);const ak=ra.some(a=>a.data)?genId():null;if(ak)runtimeAttachments.set(ak,ra.filter(a=>a.data));input.value="";autoGrow();pendingAttachments=[];renderAttachments();const sentAt=Date.now(),um={role:"user",text,ts:sentAt,attKey:ak,attachments:ra.map(a=>({name:a.name,mimeType:a.mimeType,fileUri:a.fileUri||null}))};if(!chat.messages.length){const ts=text||ra.map(a=>a.name).join(", ")||"Новый чат";chat.title=ts.length>40?ts.slice(0,40)+"…":ts;}chat.model=currentModel;chat.updatedAt=sentAt;chat.messages.push(um);saveChats();renderChatList();addBubble("user",text,um.attachments,{ts:sentAt});sendBtn.disabled=true;const te=addTyping();const apiMessages=chat.messages.map(m=>({role:m.role,text:m.text,attachments:[...(m.attachments||[]).filter(a=>a.fileUri).map(a=>({name:a.name,mimeType:a.mimeType,fileUri:a.fileUri})),...(m.attKey&&runtimeAttachments.has(m.attKey)?runtimeAttachments.get(m.attKey):[])]}));try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","x-app-password":appPassword},body:JSON.stringify({model:currentModel,messages:apiMessages})});const dur=te._stopTimer?te._stopTimer():0;te.remove();if(r.status===401){chat.messages.pop();saveChats();showAuthModal("Неверный пароль");return;}const d=await r.json();if(!r.ok){if(d.hideModel&&d.model)hideModelLocally(d.model);addBubble("error",d.error||"Ошибка сервера",[],{ts:Date.now()});chat.messages.pop();saveChats();}else{const rts=Date.now();chat.messages.push({role:"assistant",text:d.reply,ts:rts,durationMs:dur});chat.updatedAt=rts;saveChats();renderChatList();addBubble("assistant",d.reply,[],{ts:rts,durationMs:dur});}}catch(err){if(te._stopTimer)te._stopTimer();te.remove();addBubble("error","Нет связи с сервером: "+err.message,[],{ts:Date.now()});chat.messages.pop();saveChats();}finally{sendBtn.disabled=false;input.focus();}});
     async function init(){loadChats();renderChatList();renderMessages();try{const r=await fetch("/health");const h=await r.json();needsPassword=Boolean(h.needsPassword);if(needsPassword){lockBtn.classList.remove("hidden");if(!appPassword){showAuthModal("");return;}}await loadModels();}catch{}}
